@@ -209,6 +209,7 @@ Top to bottom:
    - Upload the banner image.
    - Set night dimming hours.
    - Set popup duration.
+   - **Screen rotation**: none (Windows already shows portrait), 90° clockwise, or 90° counter-clockwise. Use this when the monitor is mounted on its side but Windows still runs it in landscape.
 5. **History**
    - Previous weeks: each week's top 10 per age group, plus totals.
    - Attendance per kid.
