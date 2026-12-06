@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fajr Stars Admin</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <!-- Sign in / first-time PIN -->
+  <main id="authView" class="auth" hidden>
+    <div class="card auth-card">
+      <div class="logo">⭐</div>
+      <h1>Fajr Stars Admin</h1>
+      <p class="muted" id="authHint">Enter the admin PIN</p>
+      <form id="authForm">
+        <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="\d{4,8}" maxlength="8" placeholder="PIN" required>
+        <input id="pin2" type="password" inputmode="numeric" pattern="\d{4,8}" maxlength="8" placeholder="Repeat PIN" hidden>
+        <button class="primary" type="submit" id="authBtn">Sign in</button>
+      </form>
+      <p class="error" id="authError"></p>
+    </div>
+  </main>
+
+  <!-- Admin app -->
+  <div id="appView" hidden>
+    <header class="top">
+      <div class="brand">⭐ Fajr Stars Admin</div>
+      <nav class="tabs" id="tabs">
+        <button data-tab="prayers">Prayers</button>
+        <button data-tab="display">Display</button>
+        <button data-tab="kids">Kids</button>
+        <button data-tab="history">History</button>
+        <button data-tab="data">Data</button>
+        <button data-tab="settings">Settings</button>
+      </nav>
+    </header>
+
+    <main class="content">
+      <!-- PRAYERS -->
+      <section data-panel="prayers" hidden>
+        <h2>Prayer times &amp; points</h2>
+        <p class="muted">A scan counts if it happens inside a prayer's window. Switched-off prayers earn no points (the Fajr streak pauses while Fajr is off).</p>
+        <div id="prayerList" class="stack"></div>
+        <div class="actions"><button class="primary" id="savePrayers">Save prayers</button><span class="status" id="prayersStatus"></span></div>
+        <ul class="errors" id="prayersErrors"></ul>
+      </section>
+
+      <!-- DISPLAY -->
+      <section data-panel="display" hidden>
+        <h2>Kiosk screen</h2>
+
+        <div class="card">
+          <h3>Banner</h3>
+          <div class="banner-preview" id="bannerPreview"></div>
+          <div class="row">
+            <label class="btn">Upload image<input type="file" id="bannerFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+            <button id="removeBanner">Use text banner</button>
+          </div>
+          <p class="muted small">Best size: 2072 × 600 pixels (PNG or JPG, up to 5 MB). Without an image, the text below is shown.</p>
+          <label>Banner title<input id="bannerTitle" maxlength="60"></label>
+          <label>Second line<input id="bannerSubtitle" maxlength="80"></label>
+        </div>
+
+        <div class="card">
+          <h3>Screen rotation</h3>
+          <p class="muted small">If the monitor is mounted on its side but the picture shows sideways, turn it here. If it looks upside down, pick the other direction.</p>
+          <div class="choices" id="rotation">
+            <label><input type="radio" name="rotation" value="none"> No rotation <span class="muted">(Windows already shows portrait)</span></label>
+            <label><input type="radio" name="rotation" value="cw"> Rotate 90° clockwise ⟳</label>
+            <label><input type="radio" name="rotation" value="ccw"> Rotate 90° counter-clockwise ⟲</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Night dimming</h3>
+          <label class="check"><input type="checkbox" id="dimEnabled"> Dim the screen at night</label>
+          <div class="row">
+            <label>From<input type="time" id="dimStart"></label>
+            <label>Until<input type="time" id="dimEnd"></label>
+          </div>
+          <p class="muted small">Scans still work while dimmed; the screen brightens while the popup shows.</p>
+        </div>
+
+        <div class="card">
+          <h3>Scan popup</h3>
+          <label>Show each popup for (seconds)<input type="number" id="popupSeconds" min="2" max="10" step="1"></label>
+        </div>
+
+        <div class="actions"><button class="primary" id="saveDisplay">Save display</button><span class="status" id="displayStatus"></span></div>
+        <ul class="errors" id="displayErrors"></ul>
+      </section>
+
+      <!-- KIDS -->
+      <section data-panel="kids" hidden>
+        <h2>Kids</h2>
+        <p class="muted">Kids are added from the online registration sheet. To change a name or remove a kid, edit the sheet.</p>
+        <div class="row">
+          <input type="search" id="kidSearch" placeholder="Search name or code">
+          <span class="muted" id="kidCount"></span>
+        </div>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Code</th><th>Name</th><th>Age</th><th>Board</th><th>Status</th><th class="num">This week</th><th class="num">Fajr streak</th><th class="num">All prayers</th><th>Last prayer</th></tr></thead>
+          <tbody id="kidRows"></tbody>
+        </table></div>
+      </section>
+
+      <!-- HISTORY -->
+      <section data-panel="history" hidden>
+        <h2>Past weeks</h2>
+        <div class="row"><select id="weekSelect"></select></div>
+        <div id="weekView"></div>
+      </section>
+
+      <!-- DATA -->
+      <section data-panel="data" hidden>
+        <h2>Data</h2>
+        <div class="card">
+          <h3>Export for Excel</h3>
+          <div class="row">
+            <a class="btn" href="/api/admin/export/kids.csv">Download kids (CSV)</a>
+            <a class="btn" href="/api/admin/export/scans.csv">Download all scans (CSV)</a>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Backup</h3>
+          <p class="muted small">One file with everything: kids, scans, prayer times, settings and PIN. Keep a copy somewhere safe.</p>
+          <a class="btn primary" href="/api/admin/backup">Download backup</a>
+        </div>
+        <div class="card">
+          <h3>Restore from backup</h3>
+          <p class="muted small">Replaces <strong>all</strong> current data with the backup file. A copy of the current data is saved on the PC first.</p>
+          <label class="btn">Choose backup file…<input type="file" id="restoreFile" accept=".db" hidden></label>
+          <p class="status" id="restoreStatus"></p>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section data-panel="settings" hidden>
+        <h2>Settings</h2>
+        <div class="card">
+          <h3>Change PIN</h3>
+          <form id="pinForm" class="stack">
+            <label>Current PIN<input type="password" inputmode="numeric" id="pinCurrent" maxlength="8" required></label>
+            <label>New PIN (4–8 digits)<input type="password" inputmode="numeric" id="pinNew" pattern="\d{4,8}" maxlength="8" required></label>
+            <label>Repeat new PIN<input type="password" inputmode="numeric" id="pinNew2" pattern="\d{4,8}" maxlength="8" required></label>
+            <div class="actions"><button class="primary" type="submit">Change PIN</button><span class="status" id="pinStatus"></span></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Kiosk screen</h3>
+          <a class="btn" href="/kiosk/" target="_blank">Open kiosk view ↗</a>
+          <p class="muted small">From another device this view only works in demo mode; on the mini PC it always works.</p>
+        </div>
+        <button id="logout">Sign out</button>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="admin.js"></script>
+</body>
+</html>

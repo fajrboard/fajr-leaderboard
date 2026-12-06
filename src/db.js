@@ -69,6 +69,8 @@ export const DEFAULT_SETTINGS = {
   minutes_per_prayer: '15',
   banner_title: 'Al-Falah Mosque',
   banner_subtitle: 'The Stars of Fajr - نجوم الفجر',
+  banner_image: '',
+  rotation: 'none',
 };
 
 export function openDb(path) {

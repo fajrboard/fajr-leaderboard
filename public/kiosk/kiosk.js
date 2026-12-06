@@ -2,12 +2,19 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const kiosk = $('kiosk');
-  let settings = { popupSeconds: 4, glowSeconds: 5, dim: false };
+  const bannerDefault = $('banner').innerHTML;
+  let settings = { popupSeconds: 4, glowSeconds: 5, dim: false, rotation: 'none' };
 
-  // ---------- scale the 1080x1920 canvas to the screen ----------
+  // ---------- scale (and rotate, if set) the 1080x1920 canvas to the screen ----------
+  // rotation 'none': Windows already shows the screen in portrait.
+  // 'cw' / 'ccw': the monitor is turned on its side but Windows still runs it in
+  // landscape, so the page turns the picture 90° itself.
   function fit() {
-    const s = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
-    kiosk.style.transform = `scale(${s})`;
+    const deg = settings.rotation === 'cw' ? 90 : settings.rotation === 'ccw' ? -90 : 0;
+    const s = deg
+      ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
+      : Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    kiosk.style.transform = `${deg ? `rotate(${deg}deg) ` : ''}scale(${s})`;
   }
   window.addEventListener('resize', fit);
   fit();
@@ -44,9 +51,26 @@
   }
 
   function applySettings(s) {
+    const rotationChanged = s.rotation !== settings.rotation;
     settings = s;
-    $('bTitle').textContent = s.bannerTitle || '';
-    $('bSub').textContent = s.bannerSubtitle || '';
+    if (rotationChanged) fit();
+    const banner = $('banner');
+    if (s.bannerImage) {
+      const src = `/media/banner?v=${encodeURIComponent(s.bannerImage)}`;
+      if (banner.dataset.src !== src) {
+        banner.dataset.src = src;
+        banner.classList.add('image');
+        banner.innerHTML = `<img src="${src}" alt="">`;
+      }
+    } else if (banner.dataset.src) {
+      delete banner.dataset.src;
+      banner.classList.remove('image');
+      banner.innerHTML = bannerDefault;
+    }
+    if (!s.bannerImage) {
+      $('bTitle').textContent = s.bannerTitle || '';
+      $('bSub').textContent = s.bannerSubtitle || '';
+    }
     kiosk.classList.toggle('dimmed', !!s.dim);
     kiosk.style.setProperty('--glow', `${s.glowSeconds}s`);
   }

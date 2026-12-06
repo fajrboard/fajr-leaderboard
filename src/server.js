@@ -10,13 +10,15 @@ import * as clock from './clock.js';
 import { recordScan, leaderboard, kioskSettings, deactivateAdults } from './service.js';
 import { windowsForDate } from './rules.js';
 import { ymd, addDays } from './time.js';
+import { handleAdmin, BANNER_TYPES } from './admin-routes.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEMO = process.argv.includes('--demo');
 const PORT = Number(process.env.PORT) || 8080;
-const DB_PATH = process.env.FL_DB || join(ROOT, 'data', DEMO ? 'demo.db' : 'fajr.db');
+const DB_PATH = process.env.FL_DB || (DEMO ? join(ROOT, 'data', 'demo', 'demo.db') : join(ROOT, 'data', 'fajr.db'));
+const DATA_DIR = dirname(DB_PATH);
 
-const db = openDb(DB_PATH);
+let db = openDb(DB_PATH);
 
 // ---------- live updates (Server-Sent Events) ----------
 const clients = new Set();
@@ -48,10 +50,22 @@ function isLocal(req) {
   return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 }
 
+// Reads the request body; returns null if it is bigger than `limit` bytes.
+async function readRaw(req, limit) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) return null;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
 async function readJson(req) {
-  let raw = '';
-  for await (const chunk of req) { raw += chunk; if (raw.length > 1e5) throw new Error('too large'); }
-  return raw ? JSON.parse(raw) : {};
+  const raw = await readRaw(req, 1e5);
+  if (raw === null) throw new Error('too large');
+  return raw.length ? JSON.parse(raw.toString('utf8')) : {};
 }
 
 async function serveStatic(res, dir, rel) {
@@ -67,6 +81,13 @@ async function serveStatic(res, dir, rel) {
   }
 }
 
+const adminCtx = {
+  DEMO, DB_PATH, DATA_DIR, send, readJson, readRaw, isLocal, broadcast,
+  now: () => clock.now(),
+  getDb: () => db,
+  setDb: (next) => { db = next; },
+};
+
 // ---------- routes ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -79,6 +100,21 @@ const server = http.createServer(async (req, res) => {
     if (path === '/') { res.writeHead(302, { Location: '/kiosk/' }); return res.end(); }
 
     if (path.startsWith('/kiosk/')) return serveStatic(res, 'kiosk', path.slice('/kiosk/'.length));
+    if (path === '/admin') { res.writeHead(302, { Location: '/admin/' }); return res.end(); }
+    if (path.startsWith('/admin/')) return serveStatic(res, 'admin', path.slice('/admin/'.length));
+
+    if (await handleAdmin(req, res, path, adminCtx)) return;
+
+    if (path === '/media/banner' && req.method === 'GET') {
+      for (const [ext, type] of Object.entries(BANNER_TYPES)) {
+        try {
+          const body = await readFile(join(DATA_DIR, `banner.${ext}`));
+          res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+          return res.end(body);
+        } catch { /* try next */ }
+      }
+      return send(res, 404, { error: 'no banner' });
+    }
 
     if (path === '/api/kiosk' && req.method === 'GET') {
       if (!kioskAllowed) return send(res, 403, { error: 'kiosk only' });
@@ -139,7 +175,7 @@ const server = http.createServer(async (req, res) => {
     send(res, 404, { error: 'not found' });
   } catch (err) {
     console.error(err);
-    send(res, 500, { error: 'server error' });
+    if (!res.headersSent) send(res, 500, { error: 'server error' });
   }
 });
 
@@ -156,6 +192,7 @@ deactivateAdults(db, clock.now());
 server.listen(PORT, () => {
   console.log(`Fajr Leaderboard ${DEMO ? '(DEMO mode, test clock on)' : ''} running`);
   console.log(`  Kiosk:  http://localhost:${PORT}/kiosk/`);
+  console.log(`  Admin:  http://localhost:${PORT}/admin/`);
   if (DEMO) console.log(`  Test panel: http://localhost:${PORT}/dev`);
   console.log(`  Database: ${DB_PATH}`);
 });

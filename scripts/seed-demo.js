@@ -6,11 +6,13 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb, getPrayers } from '../src/db.js';
 import { upsertKid } from '../src/service.js';
+import { setPin } from '../src/admin.js';
 import { windowsForDate } from '../src/rules.js';
 import { ymd, addDays } from '../src/time.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const path = join(ROOT, 'data', 'demo.db');
+const DEMO_DIR = join(ROOT, 'data', 'demo');
+const path = join(DEMO_DIR, 'demo.db');
 for (const f of [path, `${path}-wal`, `${path}-shm`]) rmSync(f, { force: true });
 
 const db = openDb(path);
@@ -53,4 +55,7 @@ KIDS.forEach(([first, last, age, fajrChance, otherChance], i) => {
   }
 });
 
-console.log(`Demo database ready: ${KIDS.length} kids, codes FL-0001 to FL-${String(KIDS.length).padStart(4, '0')}`);
+setPin(db, '1234');
+for (const e of ['png', 'jpg', 'webp']) rmSync(join(DEMO_DIR, `banner.${e}`), { force: true });
+
+console.log(`Demo database ready (admin PIN 1234): ${KIDS.length} kids, codes FL-0001 to FL-${String(KIDS.length).padStart(4, '0')}`);

@@ -197,5 +197,8 @@ export function kioskSettings(db, now) {
     dim: s.dim_enabled === '1' && inDailyRange(now, s.dim_start, s.dim_end),
     bannerTitle: s.banner_title,
     bannerSubtitle: s.banner_subtitle,
+    // e.g. "banner.png?v=1765..." when an image is uploaded
+    bannerImage: s.banner_image || '',
+    rotation: s.rotation || 'none',
   };
 }
