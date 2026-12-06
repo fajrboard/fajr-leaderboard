@@ -1,0 +1,15 @@
+{
+  "name": "fajr-leaderboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kids' masjid prayer-attendance leaderboard (local kiosk).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "demo": "node scripts/seed-demo.js && node src/server.js --demo",
+    "test": "node --test"
+  }
+}
