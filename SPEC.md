@@ -2,7 +2,7 @@
 
 A lightweight, local web app that encourages kids to pray in the masjid. Kids scan a QR code when they arrive for a prayer; the system awards points and shows a weekly leaderboard on a public screen.
 
-Status: **all decisions made — no code yet.**
+Status: **all decisions made.** Built so far: Milestones 1–4 (kiosk, scoring, admin pages, Google registration script).
 
 ---
 
@@ -43,7 +43,10 @@ Status: **all decisions made — no code yet.**
   - assigns the next ID (e.g. `FL-0042`),
   - creates the QR code,
   - **emails the parent** the kid's ID and QR code.
-- **Nobody 18 or older can register.** The script doesn't assign an ID to a kid aged 18+, and sync ignores any such row.
+- **Nobody 18 or older can register.** The script doesn't assign an ID to a kid aged 18+ and emails the parent that the program is for under-18s. Sync ignores any such row.
+- **Same kid registered again** (same name + date of birth): no new ID. The existing card is resent to the parent email on file, and the Log notes it if the form had a different email.
+- New kids go to a **Kids** tab in the sheet (the list the PC syncs). Every action is listed in a **Log** tab.
+- Emails come from a Google account made for the masjid, with **reply-to** set to the masjid's Outlook address, so parents' replies land in Outlook. Parents can use any email address.
 - The **QR code holds only the ID**, no name or personal data.
 - Emails are sent by the Google side. The mini PC never sends email.
 - Most registration is expected to happen **before launch**.
@@ -61,7 +64,7 @@ Status: **all decisions made — no code yet.**
 | New row | Kid added |
 | Edited row | Kid updated, matched by ID (never duplicated) |
 | Deleted row | Kid **deactivated**: hidden from boards, scans rejected, history kept |
-| Same name + date of birth as an existing kid | Flagged as a possible duplicate on the admin page |
+| Row with a missing or repeated ID | Skipped and shown as a problem on the admin page |
 
 - If internet is down, sync waits and retries.
 - **Fallback:** the admin can upload a CSV export of the sheet by hand.
@@ -71,7 +74,7 @@ Status: **all decisions made — no code yet.**
 
 - The QR code from the email works on a phone screen straight away.
 - **Plastic cards:** give a CSV (ID + name) to a card-printing shop, which prints a different QR code on each card. Or the app produces a print-ready PDF of cards.
-- The admin page can also download one kid's card image, e.g. to resend it to a parent.
+- The admin page can also download one kid's card image. To resend a card by email: "Resend card" in the sheet's Fajr Stars menu.
 - **Lost card**: reprint the same QR code, or use the emailed copy.
 - Card sharing between kids is **not** prevented in v1.
 
