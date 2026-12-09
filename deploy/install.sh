@@ -1,0 +1,75 @@
+#!/bin/bash
+# Fajr Leaderboard — install or update on Ubuntu 24.04.
+# Run from the unpacked app folder, signed in as the kiosk user:   sudo bash deploy/install.sh
+# Safe to run again: the data in /var/lib/fajr is never touched.
+set -euo pipefail
+SRC="$(cd "$(dirname "$0")/.." && pwd)"
+APP=/opt/fajr-leaderboard
+DATA=/var/lib/fajr
+KU="${KIOSK_USER:-${SUDO_USER:?Run with sudo from the kiosk user account}}"
+KH=$(getent passwd "$KU" | cut -d: -f6)
+KUID=$(id -u "$KU")
+command -v node >/dev/null || { echo "Node.js 24 is missing — see deploy/README.md"; exit 1; }
+[ "$(id -u)" = 0 ] || { echo "Run with sudo"; exit 1; }
+
+echo "== Service account and data folder"
+id fajr &>/dev/null || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin fajr
+install -d -o fajr -g fajr -m 750 "$DATA"
+
+echo "== App code -> $APP"
+if [ "$SRC" != "$APP" ]; then
+  rm -rf "$APP.new"; mkdir -p "$APP.new"
+  cp -a "$SRC/." "$APP.new/"; rm -rf "$APP.new/data" "$APP.new/.git"
+  rm -rf "$APP.old"; [ -d "$APP" ] && mv "$APP" "$APP.old"; mv "$APP.new" "$APP"; rm -rf "$APP.old"
+fi
+chown -R root:root "$APP"; chmod -R go-w "$APP"
+
+echo "== Server service"
+install -m 644 "$APP/deploy/fajr-leaderboard.service" /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --quiet fajr-leaderboard
+systemctl restart fajr-leaderboard
+
+echo "== Auto-login for $KU"
+CONF=/etc/gdm3/custom.conf
+sed -i -E '/^#?[[:space:]]*AutomaticLogin(Enable)?[[:space:]]*=/d' "$CONF"
+sed -i "/^\[daemon\]/a AutomaticLoginEnable=True\nAutomaticLogin=$KU" "$CONF"
+
+echo "== Kiosk browser (Chromium)"
+snap list chromium &>/dev/null || snap install chromium
+sudo -u "$KU" mkdir -p "$KH/snap/chromium/common/fajr-kiosk" "$KH/.config/systemd/user/graphical-session.target.wants"
+install -o "$KU" -g "$KU" -m 644 "$APP/deploy/fajr-kiosk.service" "$KH/.config/systemd/user/fajr-kiosk.service"
+sudo -u "$KU" ln -sfn ../fajr-kiosk.service "$KH/.config/systemd/user/graphical-session.target.wants/fajr-kiosk.service"
+
+echo "== Desktop: no sleep, no lock, no pop-ups"
+gs() {
+  if [ -S "/run/user/$KUID/bus" ]; then
+    sudo -u "$KU" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$KUID/bus" gsettings set "$@" 2>/dev/null || true
+  else
+    sudo -u "$KU" dbus-run-session gsettings set "$@" 2>/dev/null || true
+  fi
+}
+gs org.gnome.desktop.session idle-delay 0
+gs org.gnome.desktop.screensaver lock-enabled false
+gs org.gnome.desktop.screensaver idle-activation-enabled false
+gs org.gnome.desktop.lockdown disable-lock-screen true
+gs org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type 'nothing'
+gs org.gnome.settings-daemon.plugins.power idle-dim false
+gs org.gnome.desktop.notifications show-banners false
+gs com.ubuntu.update-notifier no-show-notifications true
+
+echo "== Firewall: web (80) and SSH (22) from local networks only"
+if command -v ufw >/dev/null; then
+  for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+    ufw allow from "$net" to any port 80 proto tcp >/dev/null
+    ufw allow from "$net" to any port 22 proto tcp >/dev/null
+    ufw allow from "$net" to any port 5353 proto udp >/dev/null   # lets phones find <hostname>.local
+  done
+  ufw --force enable >/dev/null
+fi
+
+if [ -S "/run/user/$KUID/bus" ]; then
+  sudo -u "$KU" XDG_RUNTIME_DIR="/run/user/$KUID" systemctl --user daemon-reload || true
+fi
+echo
+echo "Done. Server: $(systemctl is-active fajr-leaderboard). Restart the PC to start the kiosk screen."
