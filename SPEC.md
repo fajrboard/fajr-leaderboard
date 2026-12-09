@@ -2,7 +2,7 @@
 
 A lightweight, local web app that encourages kids to pray in the masjid. Kids scan a QR code when they arrive for a prayer; the system awards points and shows a weekly leaderboard on a public screen.
 
-Status: **all decisions made.** Built so far: Milestones 1–4 (kiosk, scoring, admin pages, Google registration script).
+Status: **all decisions made.** Built so far: Milestones 1–5 (kiosk, scoring, admin pages, Google registration script, sync), plus the kiosk PC setup (Ubuntu, Dell Wyse 5070).
 
 ---
 
@@ -65,6 +65,7 @@ Status: **all decisions made.** Built so far: Milestones 1–4 (kiosk, scoring, 
 | Edited row | Kid updated, matched by ID (never duplicated) |
 | Deleted row | Kid **deactivated**: hidden from boards, scans rejected, history kept |
 | Row with a missing or repeated ID | Skipped and shown as a problem on the admin page |
+| Sheet comes back empty | Nothing changes (protects against a broken sheet wiping the boards) |
 
 - If internet is down, sync waits and retries.
 - **Fallback:** the admin can upload a CSV export of the sheet by hand.

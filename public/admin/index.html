@@ -95,6 +95,37 @@
       <section data-panel="kids" hidden>
         <h2>Kids</h2>
         <p class="muted">Kids are added from the online registration sheet. To change a name or remove a kid, edit the sheet.</p>
+
+        <div class="card">
+          <div class="sync-head">
+            <div>
+              <h3>Registration sync</h3>
+              <p class="small" id="syncLine">…</p>
+            </div>
+            <button class="primary" id="syncNowBtn">Sync now</button>
+          </div>
+          <ul class="problems small" id="syncProblems" hidden></ul>
+
+          <details id="syncSettings">
+            <summary>Sync settings</summary>
+            <div class="stack pad-top">
+              <label>Sync link<input id="syncUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
+              <label>Sync key<input id="syncKey" type="password" autocomplete="off"></label>
+              <p class="muted small">Both are in the Google Sheet: <b>Fajr Stars</b> menu → <b>Show sync link &amp; key</b>.</p>
+              <p class="warn small" id="syncWarn" hidden>Kids are matched by their ID. If the new sheet reuses IDs from the old one (FL-0001, FL-0002…), the points and history of the old kids pass to the new ones. Switch sheets before launch, or restore a backup made before testing.</p>
+              <div class="actions"><button id="syncTest">Test connection</button><button class="primary" id="syncSave">Save</button></div>
+              <p class="status" id="syncMsg"></p>
+            </div>
+          </details>
+
+          <details>
+            <summary>No internet? Upload the sheet as a file</summary>
+            <div class="stack pad-top">
+              <p class="muted small">In the Google Sheet, open the <b>Kids</b> tab, then <b>File → Download → Comma-separated values (.csv)</b>. Upload that file here: it works the same as a sync.</p>
+              <div><label class="btn">Choose CSV file…<input type="file" id="csvFile" accept=".csv,text/csv" hidden></label></div>
+            </div>
+          </details>
+        </div>
         <div class="row">
           <input type="search" id="kidSearch" placeholder="Search name or code">
           <span class="muted" id="kidCount"></span>

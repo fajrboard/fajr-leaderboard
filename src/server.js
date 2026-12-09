@@ -11,6 +11,7 @@ import { recordScan, leaderboard, kioskSettings, deactivateAdults } from './serv
 import { windowsForDate } from './rules.js';
 import { ymd, addDays } from './time.js';
 import { handleAdmin, BANNER_TYPES } from './admin-routes.js';
+import { syncNow, SYNC_EVERY_MS } from './sync.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEMO = process.argv.includes('--demo');
@@ -185,6 +186,15 @@ setInterval(() => {
   if (deactivateAdults(db, clock.now()) > 0) broadcast('refresh', {});
   broadcast('tick', { dim: kioskSettings(db, clock.now()).dim });
 }, 60_000);
+// Pull registrations from the Google Sheet every 15 minutes (first run shortly after start).
+async function autoSync() {
+  const last = await syncNow(db, clock.now());
+  if (last.skipped) return;
+  if (!last.ok) console.log(`Sync failed: ${last.error}`);
+  else if (last.result.added + last.result.updated + last.result.removed + last.result.reactivated > 0) broadcast('refresh', {});
+}
+setTimeout(autoSync, 20_000);
+setInterval(autoSync, SYNC_EVERY_MS);
 // Keep event streams alive.
 setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 25_000);
 

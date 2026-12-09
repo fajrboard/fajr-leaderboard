@@ -203,7 +203,95 @@
         <td class="num">${k.totalPrayers}</td><td>${esc(k.lastPrayer)}</td>
       </tr>`).join('') : `<tr><td colspan="9" class="muted">${kids.length ? 'No match' : 'No kids registered yet.'}</td></tr>`;
   }
-  loaders.kids = async () => { kids = (await api('/kids')).kids; renderKids(); };
+  loaders.kids = async () => {
+    const [k, s] = await Promise.all([api('/kids'), api('/sync')]);
+    kids = k.kids; renderKids(); renderSync(s);
+  };
+
+  // ---------- registration sync ----------
+  let sync = null;
+  const ago = (iso) => {
+    const min = Math.round((Date.now() - new Date(iso)) / 60000);
+    return min < 1 ? 'just now' : min < 60 ? `${min} min ago` : min < 1440 ? `${Math.round(min / 60)} h ago` : `${Math.round(min / 1440)} days ago`;
+  };
+  const at = (iso) => new Date(iso).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  function renderSync(s) {
+    sync = s;
+    const line = $('syncLine');
+    const last = s.last;
+    line.className = 'small';
+    if (!s.url && !last) {
+      line.textContent = 'Not set up yet. Open "Sync settings" below and enter the sync link and key.';
+      line.className = 'small warn';
+    } else if (!last) {
+      line.textContent = `Set up. Syncs every ${s.everyMinutes} minutes; first sync shortly.`;
+    } else if (!last.ok) {
+      line.innerHTML = `<span class="warn">⚠ Last sync failed (${esc(at(last.at))}): ${esc(last.error)}</span>`;
+    } else {
+      const r = last.result;
+      const changes = [r.added && `${r.added} added`, r.updated && `${r.updated} changed`, r.reactivated && `${r.reactivated} back`,
+        r.removed && `${r.removed} removed`].filter(Boolean).join(', ') || 'no changes';
+      line.textContent = `Last synced ${ago(last.at)} (${at(last.at)}${last.source === 'csv' ? ', from a CSV file' : ''}): ` +
+        `${r.total} kids in the ${last.source === 'csv' ? 'file' : 'sheet'}, ${changes}.` +
+        (s.url ? ` Syncs every ${s.everyMinutes} minutes.` : ' Automatic sync is off until the sync link is set.');
+    }
+    const probs = last?.ok ? [...(last.result.sheetProblems || []).map((p) => `Sheet row ${p.row}${p.id ? ` (${p.id})` : ''}: ${p.issue}`),
+      ...last.result.problems.map((p) => `${p.id || p.name || 'A row'}: ${p.issue}`),
+      ...(last.result.skippedAdults ? [`${last.result.skippedAdults} kid(s) aged 18+ not added`] : [])] : [];
+    $('syncProblems').hidden = !probs.length;
+    $('syncProblems').innerHTML = probs.length ? `<li><b>Skipped — fix these in the sheet:</b></li>` + probs.map((p) => `<li>${esc(p)}</li>`).join('') : '';
+    if (document.activeElement !== $('syncUrl')) $('syncUrl').value = s.url;
+    $('syncKey').placeholder = s.keySet ? `Saved (ends …${s.keyEnd}). Leave blank to keep.` : 'Paste the sync key';
+    $('syncSettings').open = !s.url;
+    checkSheetChange();
+  }
+  function checkSheetChange() {
+    $('syncWarn').hidden = !(sync?.url && $('syncUrl').value.trim() && $('syncUrl').value.trim() !== sync.url);
+  }
+  $('syncUrl').addEventListener('input', checkSheetChange);
+  function syncMsg(text, bad) { $('syncMsg').className = bad ? 'status bad' : 'status'; $('syncMsg').textContent = text; }
+
+  async function runSync(btn, fn) {
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = 'Syncing…';
+    try {
+      const r = await fn();
+      kids = (await api('/kids')).kids; renderKids(); renderSync(r.sync);
+      toast(r.last.ok ? 'Sync done' : 'Sync failed');
+    } catch (err) { toast(err.message); } finally { btn.disabled = false; btn.textContent = label; }
+  }
+  $('syncNowBtn').addEventListener('click', () => runSync($('syncNowBtn'), () => api('/sync/now', { method: 'POST' })));
+
+  $('syncTest').addEventListener('click', async () => {
+    syncMsg('Testing…');
+    try {
+      const r = await api('/sync/test', { method: 'POST', body: { url: $('syncUrl').value, key: $('syncKey').value } });
+      if (r.ok) syncMsg(`Connected ✓ The sheet has ${r.kids} kid${r.kids === 1 ? '' : 's'}${r.problems.length ? ` and ${r.problems.length} row(s) with problems` : ''}. Nothing was changed yet.`);
+      else syncMsg(r.error, true);
+    } catch (err) { syncMsg(err.message, true); }
+  });
+
+  $('syncSave').addEventListener('click', async () => {
+    const changing = !$('syncWarn').hidden;
+    if (changing && !confirm('Switch to a different sheet?\n\nKids are matched by ID. If the new sheet reuses IDs, points and history pass to the new kids. Kids missing from the new sheet are removed from the boards.')) return;
+    syncMsg('Saving…');
+    try {
+      await api('/sync', { method: 'PUT', body: { url: $('syncUrl').value, key: $('syncKey').value } });
+      $('syncKey').value = '';
+      syncMsg('Saved ✓ Syncing now…');
+      await runSync($('syncSave'), () => api('/sync/now', { method: 'POST' }));
+      syncMsg(sync.last?.ok ? 'Saved and synced ✓' : 'Saved, but the sync failed — see the message above.', !sync.last?.ok);
+    } catch (err) { syncMsg(err.message, true); }
+  });
+
+  $('csvFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!confirm(`Update the kids from "${file.name}"?\n\nKids not in this file are removed from the boards (their history is kept).`)) return;
+    await runSync($('syncNowBtn'), () => api('/sync/csv', { method: 'POST', raw: file, type: 'text/csv' }));
+  });
   $('kidSearch').addEventListener('input', renderKids);
 
   // ---------- history ----------

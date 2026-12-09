@@ -76,6 +76,16 @@ table.data tr.inactive td { color: var(--muted); }
 .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; }
 .pill.jr { background: var(--jr); } .pill.sr { background: var(--sr); }
 
+/* sync */
+.sync-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.sync-head p { margin: 0; }
+.warn { color: #b45309; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .warn { color: #fbbf24; } }
+details { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }
+summary { cursor: pointer; font-weight: 600; }
+.pad-top { margin-top: 10px; }
+.problems { margin: 10px 0 0; padding-left: 18px; color: var(--bad); }
+
 /* history */
 .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
 .total { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; text-align: center; }

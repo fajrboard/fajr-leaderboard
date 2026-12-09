@@ -9,6 +9,7 @@ import {
   weeksWithScans, weekSummary, kidsCsv, scansCsv,
 } from './admin.js';
 import { weekStart } from './time.js';
+import { syncStatus, saveSyncSettings, checkSyncSettings, fetchSheet, getSyncConfig, syncNow, syncFromCsv } from './sync.js';
 
 const SESSION_IDLE_MS = 30 * 60 * 1000;
 const MAX_FAILS = 5;
@@ -147,6 +148,44 @@ export async function handleAdmin(req, res, path, ctx) {
     case 'GET /kids':
       send(res, 200, { kids: kidsList(db, now()) });
       return true;
+    case 'GET /sync':
+      send(res, 200, syncStatus(db));
+      return true;
+    case 'PUT /sync': {
+      const r = saveSyncSettings(db, await readJson(req));
+      if (r.errors) { send(res, 400, { errors: r.errors }); return true; }
+      send(res, 200, { ok: true, changedSheet: r.changedSheet, sync: syncStatus(db) });
+      return true;
+    }
+    case 'POST /sync/test': {
+      // Try a link + key without saving or changing anything. A blank key means the saved one.
+      const body = await readJson(req);
+      const url = String(body.url ?? '').trim();
+      const key = String(body.key ?? '').trim() || getSyncConfig(db).key;
+      const errors = checkSyncSettings(url, key);
+      if (errors.length) { send(res, 400, { errors }); return true; }
+      try {
+        const { kids, problems } = await fetchSheet(url, key);
+        send(res, 200, { ok: true, kids: kids.length, problems });
+      } catch (e) {
+        send(res, 200, { ok: false, error: e.message });
+      }
+      return true;
+    }
+    case 'POST /sync/now': {
+      const last = await syncNow(db, now());
+      if (last.ok) broadcast('refresh', {});
+      send(res, 200, { last, sync: syncStatus(db) });
+      return true;
+    }
+    case 'POST /sync/csv': {
+      const body = await readRaw(req, 2 * 1024 * 1024);
+      if (!body) { send(res, 413, { error: 'The file is too large (2 MB max).' }); return true; }
+      const last = syncFromCsv(db, body.toString('utf8'), now());
+      if (last.ok) broadcast('refresh', {});
+      send(res, 200, { last, sync: syncStatus(db) });
+      return true;
+    }
     case 'GET /weeks':
       send(res, 200, { weeks: weeksWithScans(db) });
       return true;
