@@ -242,7 +242,7 @@
     $('syncProblems').innerHTML = probs.length ? `<li><b>Skipped — fix these in the sheet:</b></li>` + probs.map((p) => `<li>${esc(p)}</li>`).join('') : '';
     if (document.activeElement !== $('syncUrl')) $('syncUrl').value = s.url;
     $('syncKey').placeholder = s.keySet ? `Saved (ends …${s.keyEnd}). Leave blank to keep.` : 'Paste the sync key';
-    $('syncSettings').open = !s.url;
+    if (!s.url || (last && !last.ok && last.source === 'sheet')) $('syncSettings').open = true; // never hide a problem
     checkSheetChange();
   }
   function checkSheetChange() {
@@ -277,11 +277,12 @@
     if (changing && !confirm('Switch to a different sheet?\n\nKids are matched by ID. If the new sheet reuses IDs, points and history pass to the new kids. Kids missing from the new sheet are removed from the boards.')) return;
     syncMsg('Saving…');
     try {
-      await api('/sync', { method: 'PUT', body: { url: $('syncUrl').value, key: $('syncKey').value } });
+      const saved = await api('/sync', { method: 'PUT', body: { url: $('syncUrl').value, key: $('syncKey').value } });
       $('syncKey').value = '';
+      $('syncUrl').value = saved.sync.url; // shows the cleaned-up link
       syncMsg('Saved ✓ Syncing now…');
       await runSync($('syncSave'), () => api('/sync/now', { method: 'POST' }));
-      syncMsg(sync.last?.ok ? 'Saved and synced ✓' : 'Saved, but the sync failed — see the message above.', !sync.last?.ok);
+      syncMsg(sync.last?.ok ? 'Saved and synced ✓' : `Saved, but the sync failed: ${sync.last?.error || 'unknown error'}`, !sync.last?.ok);
     } catch (err) { syncMsg(err.message, true); }
   });
 

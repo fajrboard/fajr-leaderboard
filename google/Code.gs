@@ -287,9 +287,9 @@ function listKids_() {
 
 function showSyncInfo() {
   var key = PropertiesService.getScriptProperties().getProperty('SYNC_KEY');
-  var url = ScriptApp.getService().getUrl();
   SpreadsheetApp.getUi().alert('Sync link & key',
-    'Sync link:\n' + (url || '(not deployed yet — see SETUP.md, step 5)') +
+    'Sync link:\nIn Apps Script, open Deploy → Manage deployments and copy the Web app URL (it ends in /exec). ' +
+    'If there is no deployment yet, see SETUP.md, step 5.' +
     '\n\nSync key:\n' + (key || '(run "Set up" first)') +
     '\n\nEnter both on the leaderboard admin page. Keep the key private.', SpreadsheetApp.getUi().ButtonSet.OK);
 }

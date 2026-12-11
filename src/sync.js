@@ -25,6 +25,11 @@ export function syncStatus(db) {
   return { url, keySet: !!key, keyEnd: key ? key.slice(-4) : '', everyMinutes: SYNC_EVERY_MS / 60000, last };
 }
 
+// Links copied while signed in to several Google accounts contain /u/1/ — they only work in that browser.
+export function cleanSyncUrl(url) {
+  return String(url ?? '').trim().replace(/^(https:\/\/script\.google\.com\/macros)\/u\/\d+\/s\//, '$1/s/');
+}
+
 export function checkSyncSettings(url, key) {
   const errors = [];
   let u = null;
@@ -36,7 +41,7 @@ export function checkSyncSettings(url, key) {
 
 export function saveSyncSettings(db, { url, key }) {
   const cur = getSyncConfig(db);
-  const nextUrl = String(url ?? '').trim();
+  const nextUrl = cleanSyncUrl(url);
   const nextKey = String(key ?? '').trim() || cur.key; // blank key = keep the saved one
   const errors = checkSyncSettings(nextUrl, nextKey);
   if (errors.length) return { errors };
@@ -59,7 +64,7 @@ export async function fetchSheet(url, key, fetchImpl = fetch) {
   const text = await res.text();
   let body;
   try { body = JSON.parse(text); } catch {
-    throw new Error(res.status === 404 ? 'Sync link not found. Check the link.'
+    throw new Error(res.status === 404 ? 'Sync link not found. Copy the link ending in /exec from Deploy → Manage deployments in Apps Script.'
       : 'The link did not return the kids list. Check the link, and that the web app is deployed with access "Anyone".');
   }
   if (!body.ok) throw new Error(body.error === 'bad_key' ? 'The sync key is wrong.' : `The sheet answered with an error: ${body.error || 'unknown'}`);

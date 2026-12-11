@@ -9,7 +9,7 @@ import {
   weeksWithScans, weekSummary, kidsCsv, scansCsv,
 } from './admin.js';
 import { weekStart } from './time.js';
-import { syncStatus, saveSyncSettings, checkSyncSettings, fetchSheet, getSyncConfig, syncNow, syncFromCsv } from './sync.js';
+import { syncStatus, saveSyncSettings, checkSyncSettings, cleanSyncUrl, fetchSheet, getSyncConfig, syncNow, syncFromCsv } from './sync.js';
 
 const SESSION_IDLE_MS = 30 * 60 * 1000;
 const MAX_FAILS = 5;
@@ -160,7 +160,7 @@ export async function handleAdmin(req, res, path, ctx) {
     case 'POST /sync/test': {
       // Try a link + key without saving or changing anything. A blank key means the saved one.
       const body = await readJson(req);
-      const url = String(body.url ?? '').trim();
+      const url = cleanSyncUrl(body.url);
       const key = String(body.key ?? '').trim() || getSyncConfig(db).key;
       const errors = checkSyncSettings(url, key);
       if (errors.length) { send(res, 400, { errors }); return true; }

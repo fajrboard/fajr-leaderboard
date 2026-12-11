@@ -43,7 +43,8 @@ The setup message shows the **form link** for parents.
 1. In Apps Script, click **Deploy → New deployment**.
 2. Click the ⚙ next to *Select type* → **Web app**.
 3. Set **Execute as: Me** and **Who has access: Anyone**. Click **Deploy** and allow access if asked.
-4. Back in the sheet, click **Fajr Stars → Show sync link & key**. You'll enter both on the leaderboard admin page (Milestone 5).
+4. Copy the **Web app URL** shown (it ends in `/exec`). You can find it again any time under **Deploy → Manage deployments**. If it contains `/u/1/` (several Google accounts signed in), the leaderboard removes that part for you.
+5. Back in the sheet, click **Fajr Stars → Show sync link & key** for the key. Enter the link and key on the leaderboard admin page: **Kids → Sync settings**.
 
 "Anyone" is safe here: the link returns nothing without the secret key, and even with it it can only *read* the list. It can't change the sheet or send email.
 

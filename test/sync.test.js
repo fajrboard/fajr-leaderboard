@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openDb } from '../src/db.js';
 import { recordScan } from '../src/service.js';
 import {
-  applyKidList, fetchSheet, syncNow, saveSyncSettings, syncStatus, kidsFromCsv, syncFromCsv, parseCsv,
+  applyKidList, fetchSheet, cleanSyncUrl, syncNow, saveSyncSettings, syncStatus, kidsFromCsv, syncFromCsv, parseCsv,
 } from '../src/sync.js';
 
 const NOW = new Date(2026, 11, 8, 12, 0);
@@ -130,4 +130,12 @@ test('CSV: Google Sheets download of the Kids tab', () => {
   assert.equal(last.source, 'csv');
   assert.equal(last.result.added, 2);
   assert.equal(syncFromCsv(db, 'Name\nx', NOW).ok, false);
+});
+
+test('sync link: /u/1/ from multi-account browsers is removed', () => {
+  assert.equal(cleanSyncUrl(' https://script.google.com/macros/u/1/s/AKfy123/exec '), 'https://script.google.com/macros/s/AKfy123/exec');
+  assert.equal(cleanSyncUrl('https://script.google.com/macros/s/AKfy123/exec'), 'https://script.google.com/macros/s/AKfy123/exec');
+  const db = openDb(':memory:');
+  saveSyncSettings(db, { url: 'https://script.google.com/macros/u/0/s/X/exec', key: 'k'.repeat(32) });
+  assert.equal(syncStatus(db).url, 'https://script.google.com/macros/s/X/exec');
 });
