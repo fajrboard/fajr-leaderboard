@@ -34,6 +34,16 @@ Firefox's kiosk mode left a black screen on the Wyse, so the kiosk uses **Chromi
 
 Commit the change, then from the Mac: `bash deploy/update-from-mac.sh`. It asks for the PC's password once. Data, PIN and settings stay as they are.
 
+From anywhere (over Tailscale): `bash deploy/update-from-mac.sh fajr-alfalah`. The Mac's Tailscale app must be connected (account fajrboard@gmail.com).
+
+### Remote access (Tailscale)
+
+- The PC joins the private Tailscale network once: `bash deploy/setup-tailscale-from-mac.sh` (asks for the PC password, prints a login link).
+- In the Tailscale admin console, **Disable key expiry** for the PC, or it drops off after about 6 months.
+- The Mac's `~/.ssh/config` has a `fajr-alfalah` entry (Tailscale name, same key as `fajr-wyse`).
+- A future mosque: run the setup script with its own name, e.g. `bash deploy/setup-tailscale-from-mac.sh fajr-wyse fajr-noor`.
+- Nothing is opened on the masjid router. If Tailscale is blocked there, update on site with `fajr-wyse` as before.
+
 ## Once, at the PC: power-on after a power cut
 
 The Wyse should switch itself back on when power returns:

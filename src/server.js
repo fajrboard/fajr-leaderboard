@@ -3,6 +3,7 @@
 //   node src/server.js --demo   demo mode: data/demo.db + test clock + /dev panel
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { join, normalize, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb, getPrayers } from './db.js';
@@ -20,6 +21,15 @@ const DB_PATH = process.env.FL_DB || (DEMO ? join(ROOT, 'data', 'demo', 'demo.db
 const DATA_DIR = dirname(DB_PATH);
 
 let db = openDb(DB_PATH);
+
+// Demo: start the test clock at the moment the demo data was built for
+// (scripts/seed-demo.js writes it), so the board looks the same every run.
+if (DEMO) {
+  try {
+    const start = new Date(readFileSync(join(DATA_DIR, 'demo-now.txt'), 'utf8').trim());
+    if (!Number.isNaN(start.getTime())) clock.setNow(start);
+  } catch { /* no demo moment saved: use real time */ }
+}
 
 // ---------- live updates (Server-Sent Events) ----------
 const clients = new Set();
