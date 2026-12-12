@@ -268,6 +268,7 @@ Monitor: 24" with a VESA mount or a stand that rotates to portrait.
 - Card-sharing prevention
 - Sound
 - Next-prayer countdown
+- **Automatic off-device backup** of points and scan history. Today a backup is only made when an admin clicks Download backup (or before a restore); kids' details are safe in the Google Sheet, but points and streaks live only on the mini PC. Idea: a nightly copy sent off the PC (e.g. to the central Google account), keeping about 30 days.
 
 ## 12. Open items
 
