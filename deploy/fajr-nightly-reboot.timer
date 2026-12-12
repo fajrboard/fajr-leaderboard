@@ -1,0 +1,10 @@
+[Unit]
+Description=Restart the kiosk PC every night at 02:00, while the screen is dimmed
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+# A missed restart (PC was off) is skipped, never run late.
+Persistent=false
+
+[Install]
+WantedBy=timers.target

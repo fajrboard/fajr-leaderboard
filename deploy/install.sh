@@ -58,6 +58,23 @@ gs org.gnome.settings-daemon.plugins.power idle-dim false
 gs org.gnome.desktop.notifications show-banners false
 gs com.ubuntu.update-notifier no-show-notifications true
 
+echo "== Night-time maintenance: updates 00:30-01:45, restart 02:00"
+# Ubuntu's own schedule installs updates around 06:00, which is Fajr time.
+install -d /etc/systemd/system/apt-daily.timer.d /etc/systemd/system/apt-daily-upgrade.timer.d
+printf '[Timer]\nOnCalendar=\nOnCalendar=*-*-* 00:30\nRandomizedDelaySec=0\n' > /etc/systemd/system/apt-daily.timer.d/fajr.conf
+printf '[Timer]\nOnCalendar=\nOnCalendar=*-*-* 01:00\nRandomizedDelaySec=0\n' > /etc/systemd/system/apt-daily-upgrade.timer.d/fajr.conf
+snap set system refresh.timer=01:15-01:45   # Chromium and other snaps
+snap set system refresh.retain=2            # keep only one older copy of each snap
+install -m 644 "$APP/deploy/fajr-nightly-reboot.service" "$APP/deploy/fajr-nightly-reboot.timer" /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --quiet --now fajr-nightly-reboot.timer
+systemctl restart apt-daily.timer apt-daily-upgrade.timer
+
+echo "== System logs: at most 200 MB"
+install -d /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=200M\n' > /etc/systemd/journald.conf.d/fajr.conf
+systemctl restart systemd-journald
+
 echo "== Firewall: web (80) and SSH (22) from local networks only"
 if command -v ufw >/dev/null; then
   for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do

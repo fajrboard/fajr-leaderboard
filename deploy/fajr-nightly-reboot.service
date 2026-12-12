@@ -1,0 +1,6 @@
+[Unit]
+Description=Fajr Leaderboard nightly restart (keeps the kiosk fresh)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl reboot

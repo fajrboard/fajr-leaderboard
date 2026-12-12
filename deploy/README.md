@@ -44,6 +44,13 @@ From anywhere (over Tailscale): `bash deploy/update-from-mac.sh fajr-alfalah`. T
 - A future mosque: run the setup script with its own name, e.g. `bash deploy/setup-tailscale-from-mac.sh fajr-wyse fajr-noor`.
 - Nothing is opened on the masjid router. If Tailscale is blocked there, update on site with `fajr-wyse` as before.
 
+## Night-time maintenance (set up by install.sh)
+
+- 00:30–01:45: Ubuntu updates and Chromium (snap) updates. Never near Fajr.
+- 02:00: the PC restarts (screen dark about a minute) so the kiosk browser starts fresh every day. If the PC was off at 02:00, the restart is skipped.
+- System logs are capped at 200 MB; only one older copy of each snap is kept.
+- Check: `systemctl list-timers | grep -E 'fajr|apt'`
+
 ## Once, at the PC: power-on after a power cut
 
 The Wyse should switch itself back on when power returns:
