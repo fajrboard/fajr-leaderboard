@@ -50,6 +50,7 @@ From anywhere (over Tailscale): `bash deploy/update-from-mac.sh fajr-alfalah`. T
 - 02:00: the PC restarts (screen dark about a minute) so the kiosk browser starts fresh every day. If the PC was off at 02:00, the restart is skipped.
 - System logs are capped at 200 MB; only one older copy of each snap is kept.
 - Check: `systemctl list-timers | grep -E 'fajr|apt'`
+- No pop-ups: the Software Updater, the "new Ubuntu version" offer, crash reports, App Center and Firmware Updater are removed. Security updates still install automatically (unattended-upgrades).
 
 ## Once, at the PC: power-on after a power cut
 

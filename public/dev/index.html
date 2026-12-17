@@ -48,6 +48,9 @@
       <button id="setCustom">Set</button>
       <button id="real">Back to real time</button>
     </div>
+    <div class="btns">
+      <button class="primary" id="resetDemo">Reset demo (fresh data, Thursday Fajr)</button>
+    </div>
   </section>
 
   <section class="card">
@@ -118,6 +121,16 @@
   });
   $('setCustom').onclick = () => { if ($('custom').value) setClock({ iso: new Date($('custom').value).toISOString() }); };
   $('real').onclick = () => setClock({ reset: true });
+  $('resetDemo').onclick = async () => {
+    if (!confirm('Reset the demo? All test scans are cleared and the clock goes back to Thursday Fajr.')) return;
+    $('resetDemo').disabled = true;
+    try {
+      await fetch('/api/dev/reset', { method: 'POST' });
+      $('result').className = 'result';
+      $('result').textContent = 'Demo reset: fresh data, Thursday Fajr.';
+      await refresh();
+    } finally { $('resetDemo').disabled = false; }
+  };
   $('scanBtn').onclick = () => scan($('code').value);
   $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') scan($('code').value); });
   $('unknownBtn').onclick = () => scan('FL-9999');

@@ -4,6 +4,7 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join, normalize, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb, getPrayers } from './db.js';
@@ -24,12 +25,13 @@ let db = openDb(DB_PATH);
 
 // Demo: start the test clock at the moment the demo data was built for
 // (scripts/seed-demo.js writes it), so the board looks the same every run.
-if (DEMO) {
+function startDemoClock() {
   try {
     const start = new Date(readFileSync(join(DATA_DIR, 'demo-now.txt'), 'utf8').trim());
     if (!Number.isNaN(start.getTime())) clock.setNow(start);
   } catch { /* no demo moment saved: use real time */ }
 }
+if (DEMO) startDemoClock();
 
 // ---------- live updates (Server-Sent Events) ----------
 const clients = new Set();
@@ -169,6 +171,18 @@ const server = http.createServer(async (req, res) => {
         .map((w) => ({ key: w.key, label: w.label, date: w.date, start: w.start.toISOString(), end: w.end.toISOString(), points: w.points, enabled: w.enabled }));
       const kids = db.prepare('SELECT id, first_name, last_name, dob, active FROM kids ORDER BY id').all();
       return send(res, 200, { now: now.toISOString(), testClock: clock.isOverridden(), windows, kids });
+    }
+    if (DEMO && path === '/api/dev/reset' && req.method === 'POST') {
+      // Fresh demo data and clock back to the demo moment, without restarting.
+      db.close();
+      try {
+        execFileSync(process.execPath, [join(ROOT, 'scripts', 'seed-demo.js')], { stdio: 'ignore' });
+      } finally {
+        db = openDb(DB_PATH);
+      }
+      startDemoClock();
+      broadcast('refresh', {});
+      return send(res, 200, { now: clock.now().toISOString() });
     }
     if (DEMO && path === '/api/dev/clock' && req.method === 'POST') {
       const body = await readJson(req);

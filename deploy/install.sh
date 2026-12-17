@@ -70,6 +70,15 @@ systemctl daemon-reload
 systemctl enable --quiet --now fajr-nightly-reboot.timer
 systemctl restart apt-daily.timer apt-daily-upgrade.timer
 
+echo "== No pop-up windows over the kiosk"
+# Updates install by themselves at night (above), so the desktop's update
+# windows and crash reports are not needed and would cover the leaderboard.
+apt-get remove -y -qq update-notifier update-manager ubuntu-release-upgrader-gtk apport-gtk >/dev/null 2>&1 || true
+sed -i 's/^Prompt=.*/Prompt=never/' /etc/update-manager/release-upgrades 2>/dev/null || true   # no "new Ubuntu version" offer
+sed -i 's/^enabled=.*/enabled=0/' /etc/default/apport 2>/dev/null || true; systemctl disable --now apport.service >/dev/null 2>&1 || true
+for s in snap-store firmware-updater; do snap list "$s" &>/dev/null && snap remove "$s" >/dev/null || true; done
+systemctl is-active --quiet unattended-upgrades || systemctl enable --now unattended-upgrades >/dev/null 2>&1 || true
+
 echo "== System logs: at most 200 MB"
 install -d /etc/systemd/journald.conf.d
 printf '[Journal]\nSystemMaxUse=200M\n' > /etc/systemd/journald.conf.d/fajr.conf
