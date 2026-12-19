@@ -214,7 +214,18 @@
     const min = Math.round((Date.now() - new Date(iso)) / 60000);
     return min < 1 ? 'just now' : min < 60 ? `${min} min ago` : min < 1440 ? `${Math.round(min / 60)} h ago` : `${Math.round(min / 1440)} days ago`;
   };
-  const at = (iso) => new Date(iso).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const at = (iso) => new Date(iso).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  // While the Kids page is open, refresh the sync line every minute ("12 min ago" stays
+  // true), and reload the kids list when an automatic sync has run in the meantime.
+  setInterval(async () => {
+    const panel = document.querySelector('[data-panel="kids"]');
+    if (!sync || document.hidden || !panel || panel.hidden || $('appView').hidden) return;
+    try {
+      const s = await api('/sync');
+      if (s.last?.at !== sync.last?.at) { kids = (await api('/kids')).kids; renderKids(); }
+      renderSync(s);
+    } catch { /* next minute */ }
+  }, 60000);
   function renderSync(s) {
     sync = s;
     const line = $('syncLine');
