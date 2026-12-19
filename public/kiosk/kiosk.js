@@ -1,6 +1,11 @@
 // Kiosk screen: shows the weekly boards, listens for scans, queues popups.
+// The same script runs the view-only landscape board (/board/, <body data-view="board">):
+// no scanner input, its own read-only feed, a 1920x1080 canvas.
 (() => {
   const $ = (id) => document.getElementById(id);
+  const VIEW = document.body.dataset.view === 'board';
+  const API = VIEW ? '/api/board' : '/api/kiosk';
+  const EVENTS = VIEW ? '/api/board/events' : '/api/events';
   const kiosk = $('kiosk');
   const bannerDefault = $('banner').innerHTML;
   let settings = { popupSeconds: 4, glowSeconds: 5, dim: false, rotation: 'none' };
@@ -10,6 +15,10 @@
   // 'cw' / 'ccw': the monitor is turned on its side but Windows still runs it in
   // landscape, so the page turns the picture 90° itself.
   function fit() {
+    if (VIEW) {
+      kiosk.style.transform = `scale(${Math.min(window.innerWidth / 1920, window.innerHeight / 1080)})`;
+      return;
+    }
     const deg = settings.rotation === 'cw' ? 90 : settings.rotation === 'ccw' ? -90 : 0;
     const s = deg
       ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
@@ -77,7 +86,7 @@
 
   async function load() {
     try {
-      const r = await fetch('/api/kiosk', { cache: 'no-store' });
+      const r = await fetch(API, { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       const data = await r.json();
       applySettings(data.settings);
@@ -89,7 +98,9 @@
   }
 
   // ---------- popup queue ----------
-  const IDLE = '<div class="idle"><span class="qr">📲</span> Hold your QR card up to the scanner</div>';
+  const IDLE = VIEW
+    ? '<div class="idle"><span class="qr">📲</span> Scan your QR card at the kiosk</div>'
+    : '<div class="idle"><span class="qr">📲</span> Hold your QR card up to the scanner</div>';
   const area = $('popupArea');
   area.innerHTML = IDLE;
   const queue = [];
@@ -154,11 +165,12 @@
   // ---------- live updates ----------
   const offline = $('offline');
   function connect() {
-    const es = new EventSource('/api/events');
+    const es = new EventSource(EVENTS);
     es.onopen = () => { offline.hidden = true; load(); };
     es.onerror = () => { offline.hidden = false; };
     es.addEventListener('scan', (e) => { const d = JSON.parse(e.data); enqueue({ kind: 'scan', popup: d.popup, board: d.board }); });
-    es.addEventListener('notice', (e) => enqueue({ kind: 'notice', type: JSON.parse(e.data).type }));
+    // "Card not recognized" etc. is only for the child standing at the kiosk.
+    if (!VIEW) es.addEventListener('notice', (e) => enqueue({ kind: 'notice', type: JSON.parse(e.data).type }));
     es.addEventListener('refresh', load);
     es.addEventListener('tick', load);
   }
@@ -167,7 +179,7 @@
   // The scanner types the code like a keyboard and presses Enter.
   let buffer = '';
   let lastKey = 0;
-  document.addEventListener('keydown', (e) => {
+  if (!VIEW) document.addEventListener('keydown', (e) => {
     const t = Date.now();
     if (t - lastKey > 1000) buffer = '';
     lastKey = t;

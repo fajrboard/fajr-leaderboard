@@ -1,0 +1,29 @@
+/* Landscape view-only board: a fixed 1920x1080 canvas, scaled to fit the screen.
+   Builds on /kiosk/kiosk.css, so rows, colours and popups match the kiosk. */
+.kiosk.landscape { width: 1920px; height: 1080px; padding: 20px; gap: 18px; }
+
+.landscape .banner { height: 170px; }
+.landscape .b-title { font-size: 76px; }
+.landscape .b-sub { font-size: 44px; margin-top: 4px; }
+
+.landscape .boards { gap: 20px; }
+.landscape .board .bh { font-size: 34px; padding: 6px 0 2px; }
+.landscape .row { --rankw: 56px; --flamew: 84px; --ptsw: 100px; --arroww: 80px; grid-template-columns: var(--rankw) 1fr var(--flamew) var(--ptsw) var(--arroww); font-size: 32px; padding: 0 16px; }
+
+.landscape .bottom { flex: none; height: 132px; display: grid; grid-template-columns: 400px repeat(3, 190px) 1fr; gap: 18px; }
+.landscape .heading { flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; }
+.landscape .heading .h { font-size: 32px; white-space: nowrap; }
+.landscape .heading .week { font-size: 24px; }
+.landscape .stat { display: flex; flex-direction: column; justify-content: center; }
+.landscape .stat .v { font-size: 54px; }
+.landscape .stat .l { font-size: 22px; }
+
+.landscape .popup-area { height: auto; position: relative; }
+.landscape .idle { font-size: 34px; }
+.landscape .pop { inset: 6px; flex-direction: row; flex-wrap: wrap; align-content: center; column-gap: 18px; row-gap: 4px; }
+.landscape .pop .pn { font-size: 44px; }
+.landscape .pop .pp { font-size: 48px; }
+.landscape .pop .pd { font-size: 24px; flex-basis: 100%; }
+.landscape .confetti { animation-duration: 1s; }
+
+.landscape .offline { bottom: 160px; }

@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, normalize, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash, randomBytes } from 'node:crypto';
 import { openDb, getPrayers } from './db.js';
 import * as clock from './clock.js';
 import { recordScan, leaderboard, kioskSettings, deactivateAdults } from './service.js';
@@ -34,15 +35,35 @@ function startDemoClock() {
 if (DEMO) startDemoClock();
 
 // ---------- live updates (Server-Sent Events) ----------
+// `clients` is the kiosk itself; `viewers` are view-only screens (/board/) on the network.
 const clients = new Set();
+const viewers = new Set();
+const MAX_VIEWERS = 20;
 function broadcast(event, data) {
   const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const res of clients) res.write(msg);
+  if (!viewers.size) return;
+  const view = event === 'scan'
+    ? { popup: { ...data.popup, kidId: viewId(data.popup.kidId) }, board: viewBoard(data.board) }
+    : data;
+  const vmsg = `event: ${event}\ndata: ${JSON.stringify(view)}\n\n`;
+  for (const res of viewers) res.write(vmsg);
 }
 
 // The kiosk only needs the visible boards and stats, not every kid's ID.
 function publicBoard(board) {
   return { week: board.week, boards: board.boards, stats: board.stats };
+}
+
+// View-only screens can be opened by any device on the network, so they never see
+// real kid IDs (the ID is what the QR card contains). Each ID is swapped for a code
+// that only lets the screen match a scan popup to its row; it changes on every restart.
+const VIEW_SALT = randomBytes(16).toString('hex');
+const viewId = (id) => createHash('sha256').update(VIEW_SALT + id).digest('hex').slice(0, 12);
+function viewBoard(board) {
+  const boards = {};
+  for (const [g, rows] of Object.entries(board.boards)) boards[g] = rows.map((r) => ({ ...r, id: viewId(r.id) }));
+  return { ...board, boards };
 }
 
 function kioskState() {
@@ -113,6 +134,8 @@ const server = http.createServer(async (req, res) => {
     if (path === '/') { res.writeHead(302, { Location: '/kiosk/' }); return res.end(); }
 
     if (path.startsWith('/kiosk/')) return serveStatic(res, 'kiosk', path.slice('/kiosk/'.length));
+    if (path === '/board') { res.writeHead(302, { Location: '/board/' }); return res.end(); }
+    if (path.startsWith('/board/')) return serveStatic(res, 'board', path.slice('/board/'.length));
     if (path === '/admin') { res.writeHead(302, { Location: '/admin/' }); return res.end(); }
     if (path.startsWith('/admin/')) return serveStatic(res, 'admin', path.slice('/admin/'.length));
 
@@ -132,6 +155,21 @@ const server = http.createServer(async (req, res) => {
     if (path === '/api/kiosk' && req.method === 'GET') {
       if (!kioskAllowed) return send(res, 403, { error: 'kiosk only' });
       return send(res, 200, kioskState());
+    }
+
+    // View-only leaderboard for extra screens: open to the local network, read-only.
+    if (path === '/api/board' && req.method === 'GET') {
+      const now = clock.now();
+      return send(res, 200, { board: viewBoard(publicBoard(leaderboard(db, now))), settings: { ...kioskSettings(db, now), rotation: 'none' } });
+    }
+
+    if (path === '/api/board/events' && req.method === 'GET') {
+      if (viewers.size >= MAX_VIEWERS) return send(res, 503, { error: 'too many screens' });
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+      res.write('retry: 3000\n\n');
+      viewers.add(res);
+      req.on('close', () => viewers.delete(res));
+      return;
     }
 
     if (path === '/api/events' && req.method === 'GET') {
@@ -226,6 +264,7 @@ deactivateAdults(db, clock.now());
 server.listen(PORT, () => {
   console.log(`Fajr Leaderboard ${DEMO ? '(DEMO mode, test clock on)' : ''} running`);
   console.log(`  Kiosk:  http://localhost:${PORT}/kiosk/`);
+  console.log(`  Board:  http://localhost:${PORT}/board/  (view-only, landscape)`);
   console.log(`  Admin:  http://localhost:${PORT}/admin/`);
   if (DEMO) console.log(`  Test panel: http://localhost:${PORT}/dev`);
   console.log(`  Database: ${DB_PATH}`);

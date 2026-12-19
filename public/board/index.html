@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fajr Stars – Leaderboard</title>
+<link rel="stylesheet" href="/kiosk/kiosk.css">
+<link rel="stylesheet" href="board.css">
+</head>
+<!-- View-only landscape leaderboard for extra screens. It never accepts scans. -->
+<body data-view="board">
+  <div class="viewport">
+    <div class="kiosk landscape" id="kiosk">
+      <div class="stars"></div>
+
+      <div class="banner" id="banner">
+        <svg class="mosque" width="1400" viewBox="0 0 400 120" aria-hidden="true"><path fill="#fff" d="M20 120V60l6-14 6 14v60h20V80c0-25 30-40 48-60 18 20 48 35 48 60v40h16V70c0-30 46-48 66-70 20 22 66 40 66 70v50h16V80c0-25 30-40 48-60 18 20 48 35 48 60v40h20V60l6-14 6 14v60z"/></svg>
+        <div><div class="b-title" id="bTitle"></div><div class="b-sub" id="bSub" dir="ltr"></div></div>
+      </div>
+
+      <div class="boards">
+        <section class="board jr"><div class="bh">Ages 11 &amp; under</div><div class="rows" id="rows-jr"></div></section>
+        <section class="board sr"><div class="bh">Ages 12–17</div><div class="rows" id="rows-sr"></div></section>
+      </div>
+
+      <div class="bottom">
+        <div class="heading"><div class="h">🏆 This week's leaderboard</div><div class="week" id="week"></div></div>
+        <div class="stat"><div class="v" id="sKids">0</div><div class="l">kids this week</div></div>
+        <div class="stat"><div class="v" id="sPrayers">0</div><div class="l">prayers</div></div>
+        <div class="stat"><div class="v" id="sHours">0h</div><div class="l">in the masjid</div></div>
+        <div class="popup-area" id="popupArea"></div>
+      </div>
+
+      <div class="dim" id="dim"></div>
+      <div class="offline" id="offline" hidden>Reconnecting…</div>
+    </div>
+  </div>
+  <script src="/kiosk/kiosk.js"></script>
+</body>
+</html>
