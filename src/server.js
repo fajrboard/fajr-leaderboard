@@ -22,6 +22,22 @@ const PORT = Number(process.env.PORT) || 8080;
 const DB_PATH = process.env.FL_DB || (DEMO ? join(ROOT, 'data', 'demo', 'demo.db') : join(ROOT, 'data', 'fajr.db'));
 const DATA_DIR = dirname(DB_PATH);
 
+// Version: from package.json. build.json is written by deploy/update-from-mac.sh
+// (commit + install time); on a development Mac the commit comes from git instead.
+function buildInfo() {
+  const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  let b = {};
+  try { b = JSON.parse(readFileSync(join(ROOT, 'build.json'), 'utf8')); } catch { /* not installed by the update script */ }
+  if (!b.commit) {
+    try {
+      const git = (...a) => execFileSync('git', a, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+      b.commit = git('rev-parse', '--short', 'HEAD') + (git('status', '--porcelain', '--untracked-files=no') ? '+changes' : '');
+    } catch { /* no git here */ }
+  }
+  return { version, commit: b.commit || '', installedAt: b.installedAt || '' };
+}
+const BUILD = buildInfo();
+
 let db = openDb(DB_PATH);
 
 // Demo: start the test clock at the moment the demo data was built for
@@ -140,6 +156,8 @@ const server = http.createServer(async (req, res) => {
     if (path.startsWith('/admin/')) return serveStatic(res, 'admin', path.slice('/admin/'.length));
 
     if (await handleAdmin(req, res, path, adminCtx)) return;
+
+    if (path === '/api/version' && req.method === 'GET') return send(res, 200, BUILD);
 
     if (path === '/media/banner' && req.method === 'GET') {
       for (const [ext, type] of Object.entries(BANNER_TYPES)) {
@@ -263,6 +281,7 @@ setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 25_00
 deactivateAdults(db, clock.now());
 server.listen(PORT, () => {
   console.log(`Fajr Leaderboard ${DEMO ? '(DEMO mode, test clock on)' : ''} running`);
+  console.log(`  Version ${BUILD.version}${BUILD.commit ? ` (${BUILD.commit})` : ''}`);
   console.log(`  Kiosk:  http://localhost:${PORT}/kiosk/`);
   console.log(`  Board:  http://localhost:${PORT}/board/  (view-only, landscape)`);
   console.log(`  Admin:  http://localhost:${PORT}/admin/`);

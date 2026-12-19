@@ -62,6 +62,12 @@
     }
   });
 
+  // ---------- version footer ----------
+  fetch('/api/version').then((r) => r.json()).then((v) => {
+    const when = v.installedAt ? new Date(v.installedAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    $('version').textContent = ['Fajr Stars', `version ${v.version}`, v.commit, when && `installed ${when}`].filter(Boolean).join(' · ');
+  }).catch(() => {});
+
   // ---------- tabs ----------
   const loaders = {};
   function openTab(name) {

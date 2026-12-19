@@ -21,6 +21,7 @@ Firefox's kiosk mode left a black screen on the Wyse, so the kiosk uses **Chromi
 - Kiosk screen: on the PC itself.
 - Admin: `http://fajr-board.local/admin/` from any phone or laptop on the same wifi (or `http://<PC address>/admin/`).
 - Extra screen (view-only, landscape): open `http://fajr-board.local/board/` (or `http://<PC address>/board/`) full-screen on any TV browser or small PC on the same wifi. It shows the boards and scan celebrations live but never accepts scans, and never sees the kids' card IDs. Up to 20 screens.
+- Version: shown at the bottom of the admin page. Release notes are in `CHANGELOG.md`; the PC keeps a history of every update in `/var/lib/fajr/versions.log`.
 - The first admin PIN can only be created on the PC itself, or through an SSH tunnel: `ssh -N -L 8081:localhost:80 fajr-wyse`, then open `http://localhost:8081/admin/`.
 
 ## Fresh install

@@ -23,6 +23,11 @@ if [ "$SRC" != "$APP" ]; then
   rm -rf "$APP.old"; [ -d "$APP" ] && mv "$APP" "$APP.old"; mv "$APP.new" "$APP"; rm -rf "$APP.old"
 fi
 chown -R root:root "$APP"; chmod -R go-w "$APP"
+# Keep a history of what was installed when (written by deploy/update-from-mac.sh).
+if [ -f "$APP/build.json" ]; then
+  echo "$(date '+%Y-%m-%d %H:%M') $(tr -d '\n' < "$APP/build.json")" >> "$DATA/versions.log"
+  chown fajr:fajr "$DATA/versions.log"
+fi
 
 echo "== Server service"
 install -m 644 "$APP/deploy/fajr-leaderboard.service" /etc/systemd/system/
