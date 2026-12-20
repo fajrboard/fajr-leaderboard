@@ -1,30 +1,44 @@
 # Changelog
 
-What changed in each release of Fajr Stars (the Fajr Leaderboard), in plain words.
+What changed in each release of Fajr Leaderboard, in plain words.
 Every commit is in the git history; each release links to the commits it covers.
 
 **Version numbers** are MAJOR.MINOR.PATCH:
 - **PATCH** (1.0.1): fixes only.
 - **MINOR** (1.1.0): new features.
 - **MAJOR** (2.0.0): big changes that need extra care when updating, e.g. a new database layout or sheet format.
-- **0.x** means before go-live. **1.0.0** is the day it goes live at Al-Falah Mosque.
+- **0.x** means before the first live use at a masjid; **1.0.0** marks that.
 
 The admin page footer shows the version a kiosk PC is running. The PC also keeps a
 history of every update in `/var/lib/fajr/versions.log`.
 
-## How to make a release
-
-1. Commit the work as usual.
-2. Raise `version` in `package.json`.
-3. Move the notes under **Unreleased** into a new section `## [x.y.z] – YYYY-MM-DD`.
-4. Commit (`Release x.y.z`), tag it `vx.y.z`, push the commit and the tag:
-   `git push origin master && git push origin vx.y.z`
-5. Update each kiosk PC: `bash deploy/update-from-mac.sh fajr-alfalah`.
-   It prints the old and new version and refuses to send uncommitted changes.
+How to make a release: see [docs/development.md](docs/development.md#making-a-release).
+How to install one on a kiosk PC: see [docs/updating.md](docs/updating.md).
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+- **Updates from GitHub:** `sudo fajr-update` on the kiosk PC installs the latest release by itself,
+  from any computer or none (`--check`, a version number to go back, `--file` for offline installs).
+  The first install is the same command. Node.js is now installed automatically.
+- **Settings in the registration sheet:** masjid name, program name, sender name and reply-to are set
+  from the sheet's **Fajr Leaderboard → Settings** menu, and survive pasting a newer script.
+- **Forgotten PIN:** `scripts/reset-pin.js` removes the PIN without touching any data.
+- **Documentation** for any masjid: README, hardware, registration, installing, admin guide,
+  updating, remote access, scoring, privacy, troubleshooting and development guides.
+- Automatic tests on Windows, macOS and Linux for every change.
+
+### Changed
+- The project is called **Fajr Leaderboard** everywhere (menu, admin pages, emails' attachment name).
+- New installs start with a neutral banner ("Our Masjid" / "Fajr Leaderboard"). Existing kiosks keep
+  their banner.
+- Remote access setup (`deploy/setup-tailscale.sh`) runs on the kiosk PC itself.
+
+### Removed
+- `deploy/update-from-mac.sh` and `deploy/setup-tailscale-from-mac.sh`, replaced by the above.
+
+**Google script changed:** paste the new `google/Code.gs` and `google/Qr.gs`, deploy a new version,
+then fill in **Fajr Leaderboard → Settings** (the names used to be written in the code).
 
 ## [0.9.1] – 2026-12-19
 

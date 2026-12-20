@@ -1,4 +1,14 @@
-# Fajr Leaderboard — Spec (v1, for review)
+# Fajr Leaderboard — original design notes
+
+> **This is the design record written before and during the first build, for the first masjid.**
+> It explains why things work the way they do. For setting up and using the app, follow the
+> [guides](../README.md#set-it-up-at-your-masjid) instead. Where this page differs from them, the
+> guides are current. Known differences:
+> - The kiosk PC runs **Ubuntu 24.04 with Chromium**, not Windows with Edge (§1, §9, §10). See
+>   [hardware](hardware.md) for tested parts.
+> - The admin **Cards** page (PDF/CSV for card printing, card images) in §3 and §8 was not built.
+>   Cards come from the registration email; see [hardware → QR cards](hardware.md#qr-cards).
+> - The sheet's menu is called **Fajr Leaderboard** (was "Fajr Stars").
 
 A lightweight, local web app that encourages kids to pray in the masjid. Kids scan a QR code when they arrive for a prayer; the system awards points and shows a weekly leaderboard on a public screen.
 
@@ -75,7 +85,7 @@ Status: **all decisions made.** Built so far: Milestones 1–5 (kiosk, scoring, 
 
 - The QR code from the email works on a phone screen straight away.
 - **Plastic cards:** give a CSV (ID + name) to a card-printing shop, which prints a different QR code on each card. Or the app produces a print-ready PDF of cards.
-- The admin page can also download one kid's card image. To resend a card by email: "Resend card" in the sheet's Fajr Stars menu.
+- The admin page can also download one kid's card image. To resend a card by email: "Resend card" in the sheet's Fajr Leaderboard menu.
 - **Lost card**: reprint the same QR code, or use the emailed copy.
 - Card sharing between kids is **not** prevented in v1.
 
@@ -272,4 +282,4 @@ Monitor: 24" with a VESA mount or a stand that rotates to portrait.
 
 ## 12. Open items
 
-None. Screen orientation decided: **portrait** (mockup in `mockups/kiosk-mockups.html`).
+None. Screen orientation decided: **portrait** (mockup in [`images/kiosk-mockups.html`](images/kiosk-mockups.html)).

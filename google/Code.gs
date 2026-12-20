@@ -1,5 +1,5 @@
 /**
- * Fajr Stars — registration script (Google Sheet + Google Form).
+ * Fajr Leaderboard — registration script (Google Sheet + Google Form).
  *
  * What it does:
  *  - "Set up" builds the registration form, links it to this sheet and turns on the automatic trigger.
@@ -8,18 +8,38 @@
  *    18 or older -> no ID; the parent gets a short "not eligible" email.
  *  - Serves a read-only list of kids to the leaderboard PC (needs the secret sync key).
  *
- * Setup steps are in SETUP.md. Edit only the CONFIG block below.
+ * Setup steps are in docs/registration.md. No need to edit this file: the masjid's name and the
+ * other wording are set from the sheet menu (Fajr Leaderboard → Settings) and are kept when you
+ * paste a newer version of this script.
  */
 
-var CONFIG = {
-  MOSQUE_NAME: 'Al-Falah Mosque',
-  PROGRAM_NAME: 'The Stars of Fajr',
-  SENDER_NAME: 'Al-Falah Mosque',   // the "from" name parents see
-  REPLY_TO: '',                     // e.g. your Outlook address; parents' replies go here. Empty = replies go to this Google account
+// Fixed rules. Keep ID_PREFIX and ID_DIGITS as they are: the leaderboard PC expects IDs like FL-0042.
+var RULES = {
   ID_PREFIX: 'FL-',
   ID_DIGITS: 4,
   MAX_AGE: 17                       // 18 and older can't register
 };
+
+// Wording set from the menu (Fajr Leaderboard → Settings), stored in the script's properties.
+var SETTINGS = [
+  { key: 'MOSQUE_NAME', label: 'Masjid name', help: 'Shown on the form and in the emails, e.g. "Al-Noor Masjid".', fallback: 'Our Masjid' },
+  { key: 'PROGRAM_NAME', label: 'Program name', help: 'What the program is called, e.g. "Fajr Leaderboard" or "The Stars of Fajr".', fallback: 'Fajr Leaderboard' },
+  { key: 'SENDER_NAME', label: 'Email sender name', help: 'The "from" name parents see. Usually the masjid name.', fallback: '' },
+  { key: 'REPLY_TO', label: 'Reply-to address', help: 'Where parents\' replies go (any email address). Type - to clear it; empty means replies come to this Google account.', fallback: '' }
+];
+
+var cfgCache_ = null;
+/** Current settings, with fallbacks. Also carries RULES. */
+function cfg_() {
+  if (cfgCache_) return cfgCache_;
+  var props = PropertiesService.getScriptProperties();
+  var c = {};
+  SETTINGS.forEach(function (s) { c[s.key] = props.getProperty(s.key) || s.fallback; });
+  if (!c.SENDER_NAME) c.SENDER_NAME = c.MOSQUE_NAME;
+  Object.keys(RULES).forEach(function (k) { c[k] = RULES[k]; });
+  cfgCache_ = c;
+  return c;
+}
 
 var KIDS_SHEET = 'Kids';
 var LOG_SHEET = 'Log';
@@ -36,15 +56,18 @@ var Q = {
   email: 'Parent / guardian email',
   consent: 'Consent'
 };
-var CONSENT_TEXT = "I am the child's parent or guardian. I agree that " + CONFIG.MOSQUE_NAME +
-  " may keep my child's name and date of birth for " + CONFIG.PROGRAM_NAME +
-  ", and show my child's first name and last initial on the leaderboard screen in the masjid.";
+function consentText_() {
+  return "I am the child's parent or guardian. I agree that " + cfg_().MOSQUE_NAME +
+    " may keep my child's name and date of birth for " + cfg_().PROGRAM_NAME +
+    ", and show my child's first name and last initial on the leaderboard screen in the masjid.";
+}
 
 // ---------------------------------------------------------------- menu & setup
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Fajr Stars')
+  SpreadsheetApp.getUi().createMenu('Fajr Leaderboard')
     .addItem('1. Set up form & automation', 'setup')
+    .addItem('Settings (masjid name, emails)', 'settings')
     .addSeparator()
     .addItem('Resend card for the selected kid', 'resendSelected')
     .addItem('Show sync link & key', 'showSyncInfo')
@@ -52,9 +75,33 @@ function onOpen() {
     .addToUi();
 }
 
+/** Asks for each setting. Blank keeps the current value. Returns false if cancelled. */
+function settings() {
+  var ui = SpreadsheetApp.getUi();
+  var props = PropertiesService.getScriptProperties();
+  for (var i = 0; i < SETTINGS.length; i++) {
+    var s = SETTINGS[i];
+    var now = props.getProperty(s.key) || '';
+    var r = ui.prompt('Settings ' + (i + 1) + ' of ' + SETTINGS.length + ': ' + s.label,
+      s.help + '\n\nNow: ' + (now || '(not set)') + '\nType a new value, or leave blank to keep it.', ui.ButtonSet.OK_CANCEL);
+    if (r.getSelectedButton() !== ui.Button.OK) return false;
+    var v = r.getResponseText().trim();
+    if (v === '-') props.deleteProperty(s.key);
+    else if (v) props.setProperty(s.key, v);
+  }
+  cfgCache_ = null;
+  var c = cfg_();
+  ui.alert('Settings saved', 'Masjid: ' + c.MOSQUE_NAME + '\nProgram: ' + c.PROGRAM_NAME + '\nSender name: ' + c.SENDER_NAME +
+    '\nReplies go to: ' + (c.REPLY_TO || 'this Google account') +
+    '\n\nNew emails use these right away. A form made earlier keeps its old title and consent wording: edit the form to change them.',
+    ui.ButtonSet.OK);
+  return true;
+}
+
 function setup() {
   var ss = SpreadsheetApp.getActive();
   var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('MOSQUE_NAME') && !settings()) return;
   ensureSheet_(ss, KIDS_SHEET, KIDS_HEADERS);
   ensureSheet_(ss, LOG_SHEET, LOG_HEADERS);
   ss.getSheetByName(KIDS_SHEET).getRange('D:D').setNumberFormat('yyyy-mm-dd');
@@ -75,16 +122,16 @@ function setup() {
 
   if (!props.getProperty('SYNC_KEY')) props.setProperty('SYNC_KEY', makeKey_());
 
-  SpreadsheetApp.getUi().alert('Fajr Stars is set up',
+  SpreadsheetApp.getUi().alert('Fajr Leaderboard is set up',
     'Form link for parents:\n' + form.getPublishedUrl() +
     '\n\nAnswers arrive in this sheet. New kids appear in the "Kids" tab and every action is listed in "Log".' +
-    '\n\nNext: deploy the sync link (see SETUP.md, step 5).', SpreadsheetApp.getUi().ButtonSet.OK);
+    '\n\nNext: deploy the sync link (see docs/registration.md, step 5).', SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
 function buildForm_() {
-  var form = FormApp.create(CONFIG.PROGRAM_NAME + ' — Registration');
-  form.setTitle(CONFIG.PROGRAM_NAME + ' — ' + CONFIG.MOSQUE_NAME)
-    .setDescription('Register your child for ' + CONFIG.PROGRAM_NAME + '. After you submit, you will get an email ' +
+  var form = FormApp.create(cfg_().PROGRAM_NAME + ' — Registration');
+  form.setTitle(cfg_().PROGRAM_NAME + ' — ' + cfg_().MOSQUE_NAME)
+    .setDescription('Register your child for ' + cfg_().PROGRAM_NAME + '. After you submit, you will get an email ' +
       "with your child's ID and QR code. Your child scans it at the masjid each time they come to pray.\n\n" +
       'For children under 18. One form per child.')
     .setConfirmationMessage("Thank you! Check your email for your child's QR code. " +
@@ -100,7 +147,7 @@ function buildForm_() {
   form.addTextItem().setTitle(Q.email).setRequired(true)
     .setValidation(FormApp.createTextValidation().requireTextIsEmail().build());
   var c = form.addCheckboxItem().setTitle(Q.consent).setRequired(true);
-  c.setChoices([c.createChoice(CONSENT_TEXT)]);
+  c.setChoices([c.createChoice(consentText_())]);
   return form;
 }
 
@@ -152,7 +199,7 @@ function handleRegistration_(answer, now) {
     : '';
   if (problem) return log_(now, who, reg.email, 'Needs review: ' + problem + ' (no ID, no email)');
 
-  if (ageOn_(reg.dob, today) > CONFIG.MAX_AGE) {
+  if (ageOn_(reg.dob, today) > cfg_().MAX_AGE) {
     var r = trySend_(function () { sendNotEligible_(reg); });
     return log_(now, who, reg.email, 'Not eligible (18+): no ID' + (r ? '; email FAILED: ' + r : '; parent emailed'));
   }
@@ -196,13 +243,13 @@ function resendSelected() {
 
 function sendCard_(kid) {
   var shortName = kid.first + ' ' + kid.last.charAt(0).toUpperCase() + '.';
-  var png = Utilities.newBlob(toSignedBytes_(qrPngBytes_(kid.id, 10)), 'image/png', 'FajrStars-' + kid.id + '.png');
+  var png = Utilities.newBlob(toSignedBytes_(qrPngBytes_(kid.id, 10)), 'image/png', 'FajrLeaderboard-' + kid.id + '.png');
   var html =
     '<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#1b2033">' +
-    '<h2 style="margin:0">' + esc_(CONFIG.MOSQUE_NAME) + '</h2>' +
-    '<div style="color:#c2410c;font-weight:bold;margin:2px 0 16px">' + esc_(CONFIG.PROGRAM_NAME) + ' &#11088;</div>' +
+    '<h2 style="margin:0">' + esc_(cfg_().MOSQUE_NAME) + '</h2>' +
+    '<div style="color:#c2410c;font-weight:bold;margin:2px 0 16px">' + esc_(cfg_().PROGRAM_NAME) + ' &#11088;</div>' +
     '<p>Assalamu alaikum ' + esc_(kid.parent || '') + ',</p>' +
-    '<p>' + esc_(kid.first) + ' is registered for <b>' + esc_(CONFIG.PROGRAM_NAME) + '</b>. Here is ' + esc_(kid.first) + "'s QR code:</p>" +
+    '<p>' + esc_(kid.first) + ' is registered for <b>' + esc_(cfg_().PROGRAM_NAME) + '</b>. Here is ' + esc_(kid.first) + "'s QR code:</p>" +
     '<div style="text-align:center;border:3px solid #ffc83d;border-radius:16px;padding:16px;margin:16px 0">' +
     '<img src="cid:qr" width="220" height="220" alt="QR code ' + esc_(kid.id) + '" style="display:block;margin:0 auto">' +
     '<div style="font-size:20px;font-weight:bold;margin-top:8px">' + esc_(shortName) + '</div>' +
@@ -211,12 +258,12 @@ function sendCard_(kid) {
     'next to the leaderboard screen — on a phone or printed on paper. Points appear on the screen straight away.</p>' +
     '<p>Keep this email. The QR code is also attached as a picture, so you can save it to your phone or print it.</p>' +
     '<p>Questions? Just reply to this email.</p>' +
-    '<p>JazakAllahu khairan,<br>' + esc_(CONFIG.MOSQUE_NAME) + '</p></div>';
-  var text = kid.first + ' is registered for ' + CONFIG.PROGRAM_NAME + '. ID: ' + kid.id +
+    '<p>JazakAllahu khairan,<br>' + esc_(cfg_().MOSQUE_NAME) + '</p></div>';
+  var text = kid.first + ' is registered for ' + cfg_().PROGRAM_NAME + '. ID: ' + kid.id +
     '. The QR code is attached — show it at the scanner in the masjid each time ' + kid.first + ' comes to pray.';
   MailApp.sendEmail(mailOptions_({
     to: kid.email,
-    subject: CONFIG.PROGRAM_NAME + ': ' + kid.first + "'s QR code (" + kid.id + ')',
+    subject: cfg_().PROGRAM_NAME + ': ' + kid.first + "'s QR code (" + kid.id + ')',
     body: text,
     htmlBody: html,
     inlineImages: { qr: png },
@@ -228,13 +275,13 @@ function sendNotEligible_(reg) {
   var html =
     '<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#1b2033">' +
     '<p>Assalamu alaikum ' + esc_(reg.parent) + ',</p>' +
-    '<p>Thank you for registering ' + esc_(reg.first) + ' for <b>' + esc_(CONFIG.PROGRAM_NAME) + '</b>. ' +
+    '<p>Thank you for registering ' + esc_(reg.first) + ' for <b>' + esc_(cfg_().PROGRAM_NAME) + '</b>. ' +
     'The program is for children under 18, so we could not register ' + esc_(reg.first) + '.</p>' +
     '<p>If the date of birth was entered by mistake, please fill in the form again with the correct date.</p>' +
-    '<p>JazakAllahu khairan,<br>' + esc_(CONFIG.MOSQUE_NAME) + '</p></div>';
+    '<p>JazakAllahu khairan,<br>' + esc_(cfg_().MOSQUE_NAME) + '</p></div>';
   MailApp.sendEmail(mailOptions_({
     to: reg.email,
-    subject: CONFIG.PROGRAM_NAME + ': registration for ' + reg.first,
+    subject: cfg_().PROGRAM_NAME + ': registration for ' + reg.first,
     body: 'The program is for children under 18, so we could not register ' + reg.first +
       '. If the date of birth was wrong, please fill in the form again.',
     htmlBody: html
@@ -242,8 +289,8 @@ function sendNotEligible_(reg) {
 }
 
 function mailOptions_(o) {
-  o.name = CONFIG.SENDER_NAME;
-  if (CONFIG.REPLY_TO) o.replyTo = CONFIG.REPLY_TO;
+  o.name = cfg_().SENDER_NAME;
+  if (cfg_().REPLY_TO) o.replyTo = cfg_().REPLY_TO;
   return o;
 }
 
@@ -289,7 +336,7 @@ function showSyncInfo() {
   var key = PropertiesService.getScriptProperties().getProperty('SYNC_KEY');
   SpreadsheetApp.getUi().alert('Sync link & key',
     'Sync link:\nIn Apps Script, open Deploy → Manage deployments and copy the Web app URL (it ends in /exec). ' +
-    'If there is no deployment yet, see SETUP.md, step 5.' +
+    'If there is no deployment yet, see docs/registration.md, step 5.' +
     '\n\nSync key:\n' + (key || '(run "Set up" first)') +
     '\n\nEnter both on the leaderboard admin page. Keep the key private.', SpreadsheetApp.getUi().ButtonSet.OK);
 }
@@ -325,7 +372,7 @@ function matchKey_(first, last, dobYmd) {
 }
 
 function isId_(v) {
-  return new RegExp('^' + CONFIG.ID_PREFIX.replace(/[-]/g, '\\-') + '\\d{' + CONFIG.ID_DIGITS + ',}$', 'i').test(String(v || '').trim());
+  return new RegExp('^' + cfg_().ID_PREFIX.replace(/[-]/g, '\\-') + '\\d{' + cfg_().ID_DIGITS + ',}$', 'i').test(String(v || '').trim());
 }
 
 /** Next ID: never reuses a number, even if a row was deleted. */
@@ -338,8 +385,8 @@ function nextId_(rows) {
   var n = Math.max(parseInt(props.getProperty('NEXT_ID') || '1', 10), maxSeen + 1);
   props.setProperty('NEXT_ID', String(n + 1));
   var num = String(n);
-  while (num.length < CONFIG.ID_DIGITS) num = '0' + num;
-  return CONFIG.ID_PREFIX + num;
+  while (num.length < cfg_().ID_DIGITS) num = '0' + num;
+  return cfg_().ID_PREFIX + num;
 }
 
 /** Date cell or text -> 'YYYY-MM-DD' (or '' if unreadable). */

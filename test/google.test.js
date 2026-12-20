@@ -45,7 +45,7 @@ function makeEnv({ kids = [], props = {} } = {}) {
     },
     Session: { getScriptTimeZone: () => 'local' },
     PropertiesService: {
-      getScriptProperties: () => ({ getProperty: (k) => (k in store ? store[k] : null), setProperty: (k, v) => { store[k] = String(v); } })
+      getScriptProperties: () => ({ getProperty: (k) => (k in store ? store[k] : null), setProperty: (k, v) => { store[k] = String(v); }, deleteProperty: (k) => { delete store[k]; } })
     },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     MailApp: { sendEmail: (o) => { if (env.failMail) throw new Error('quota exceeded'); sent.push(o); } },
@@ -80,13 +80,41 @@ test('new registration gets the next ID, a Kids row and a QR email', () => {
   assert.equal(ctx.sent.length, 1);
   const mail = ctx.sent[0];
   assert.equal(mail.to, 'sara@example.com');
-  assert.equal(mail.name, 'Al-Falah Mosque');
+  assert.equal(mail.name, 'Our Masjid'); // fallback until Settings are filled in
   assert.ok(mail.htmlBody.includes('cid:qr') && mail.htmlBody.includes('FL-0001') && mail.htmlBody.includes('Adam A.'));
   assert.equal(mail.inlineImages.qr.type, 'image/png');
   assert.ok(mail.inlineImages.qr.bytes.every((b) => b >= -128 && b <= 127));
   assert.ok(!('replyTo' in mail)); // empty by default
   assert.ok(row[8] instanceof Object); // "Last email sent" stamped
   assert.equal(ctx.sheets.Log.rows.length, 2);
+});
+
+test('masjid name, program name and reply-to come from Settings', () => {
+  const ctx = makeEnv({ props: { MOSQUE_NAME: 'Al-Noor Masjid', PROGRAM_NAME: 'Fajr Heroes', REPLY_TO: 'office@example.org' } });
+  ctx.handleRegistration_(answer(), NOW);
+  const mail = ctx.sent[0];
+  assert.equal(mail.name, 'Al-Noor Masjid'); // sender name falls back to the masjid name
+  assert.equal(mail.replyTo, 'office@example.org');
+  assert.ok(mail.subject.startsWith('Fajr Heroes: '));
+  assert.ok(mail.htmlBody.includes('Al-Noor Masjid'));
+});
+
+test('Settings menu: blank keeps a value, "-" clears it, cancel stops', () => {
+  const ctx = makeEnv({ props: { MOSQUE_NAME: 'Old Name', REPLY_TO: 'old@example.org' } });
+  const answers = ['Al-Noor Masjid', '', '', '-'];
+  const alerts = [];
+  ctx.SpreadsheetApp.getUi = () => ({
+    ButtonSet: { OK: 'ok', OK_CANCEL: 'okc' }, Button: { OK: 'OK', CANCEL: 'CANCEL' },
+    prompt: () => { const v = answers.shift(); return { getSelectedButton: () => (v === undefined ? 'CANCEL' : 'OK'), getResponseText: () => v }; },
+    alert: (title, msg) => alerts.push(msg)
+  });
+  assert.equal(ctx.settings(), true);
+  assert.equal(ctx.store.MOSQUE_NAME, 'Al-Noor Masjid');
+  assert.ok(!('PROGRAM_NAME' in ctx.store));
+  assert.ok(!('REPLY_TO' in ctx.store));
+  assert.match(alerts[0], /Masjid: Al-Noor Masjid/);
+  assert.match(alerts[0], /Program: Fajr Leaderboard/);
+  assert.equal(ctx.settings(), false); // no answers left: the first prompt is cancelled
 });
 
 test('IDs are never reused, even after a row is deleted', () => {
@@ -139,13 +167,6 @@ test('if email fails the kid is still registered and the log says so', () => {
   const res = ctx.handleRegistration_(answer(), NOW);
   assert.match(res, /^Registered as FL-0001; email FAILED: quota exceeded/);
   assert.equal(ctx.sheets.Kids.rows[1][8], '');
-});
-
-test('reply-to is used when set', () => {
-  const ctx = makeEnv();
-  vm.runInContext("CONFIG.REPLY_TO = 'info@alfalah.example'", ctx);
-  ctx.handleRegistration_(answer(), NOW);
-  assert.equal(ctx.sent[0].replyTo, 'info@alfalah.example');
 });
 
 test('names are HTML-escaped in emails', () => {

@@ -2,7 +2,22 @@
   "name": "fajr-leaderboard",
   "version": "0.9.1",
   "private": true,
-  "description": "Kids' masjid prayer-attendance leaderboard (local kiosk).",
+  "description": "A self-hosted kiosk leaderboard that encourages kids to pray in the masjid: QR cards, points, weekly boards and Fajr streaks.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fakahany/fajr-leaderboard.git"
+  },
+  "keywords": [
+    "masjid",
+    "mosque",
+    "fajr",
+    "leaderboard",
+    "kiosk",
+    "qr-code",
+    "google-apps-script",
+    "ubuntu"
+  ],
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.13"

@@ -1,0 +1,41 @@
+name: Bug report
+description: Something doesn't work as the guides say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please **leave out kids' names, sync keys, PINs and passwords**.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown at the bottom of the admin page (or `sudo fajr-update --check`).
+      placeholder: e.g. 0.9.1
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - Kiosk screen
+        - Landscape board
+        - Admin pages
+        - Scanner
+        - Registration form / emails / Google Sheet
+        - Sync with the sheet
+        - Installing or updating the kiosk PC
+        - Demo
+        - Other
+  - type: textarea
+    id: logs
+    attributes:
+      label: Messages or logs
+      description: Error messages, or the output of `journalctl -u fajr-leaderboard -n 50` on the kiosk PC.
+      render: text

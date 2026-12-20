@@ -67,8 +67,8 @@ export const DEFAULT_SETTINGS = {
   popup_seconds: '4',
   glow_seconds: '5',
   minutes_per_prayer: '15',
-  banner_title: 'Al-Falah Mosque',
-  banner_subtitle: 'The Stars of Fajr - نجوم الفجر',
+  banner_title: 'Our Masjid',
+  banner_subtitle: 'Fajr Leaderboard',
   banner_image: '',
   rotation: 'none',
 };

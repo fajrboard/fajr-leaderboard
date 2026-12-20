@@ -1,5 +1,5 @@
 /**
- * Fajr Stars — QR code + PNG maker (no outside services).
+ * Fajr Leaderboard — QR code + PNG maker (no outside services).
  *
  * qrMatrix_(text)       -> 2D array of booleans (true = dark), QR versions 1–6, error correction level M.
  * qrPngBytes_(text, px) -> PNG file bytes (0–255) for that QR, with a white quiet zone.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fajr Stars Admin</title>
+<title>Fajr Leaderboard Admin</title>
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
   <main id="authView" class="auth" hidden>
     <div class="card auth-card">
       <div class="logo">⭐</div>
-      <h1>Fajr Stars Admin</h1>
+      <h1>Fajr Leaderboard Admin</h1>
       <p class="muted" id="authHint">Enter the admin PIN</p>
       <form id="authForm">
         <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="\d{4,8}" maxlength="8" placeholder="PIN" required>
@@ -25,7 +25,7 @@
   <!-- Admin app -->
   <div id="appView" hidden>
     <header class="top">
-      <div class="brand">⭐ Fajr Stars Admin</div>
+      <div class="brand">⭐ Fajr Leaderboard Admin</div>
       <nav class="tabs" id="tabs">
         <button data-tab="prayers">Prayers</button>
         <button data-tab="display">Display</button>
@@ -66,7 +66,7 @@
           <h3>Screen rotation</h3>
           <p class="muted small">If the monitor is mounted on its side but the picture shows sideways, turn it here. If it looks upside down, pick the other direction.</p>
           <div class="choices" id="rotation">
-            <label><input type="radio" name="rotation" value="none"> No rotation <span class="muted">(Windows already shows portrait)</span></label>
+            <label><input type="radio" name="rotation" value="none"> No rotation <span class="muted">(the PC already shows portrait)</span></label>
             <label><input type="radio" name="rotation" value="cw"> Rotate 90° clockwise ⟳</label>
             <label><input type="radio" name="rotation" value="ccw"> Rotate 90° counter-clockwise ⟲</label>
           </div>
@@ -111,7 +111,7 @@
             <div class="stack pad-top">
               <label>Sync link<input id="syncUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
               <label>Sync key<input id="syncKey" type="password" autocomplete="off"></label>
-              <p class="muted small">Both are in the Google Sheet: <b>Fajr Stars</b> menu → <b>Show sync link &amp; key</b>.</p>
+              <p class="muted small">Both are in the Google Sheet: <b>Fajr Leaderboard</b> menu → <b>Show sync link &amp; key</b>.</p>
               <p class="warn small" id="syncWarn" hidden>Kids are matched by their ID. If the new sheet reuses IDs from the old one (FL-0001, FL-0002…), the points and history of the old kids pass to the new ones. Switch sheets before launch, or restore a backup made before testing.</p>
               <div class="actions"><button id="syncTest">Test connection</button><button class="primary" id="syncSave">Save</button></div>
               <p class="status" id="syncMsg"></p>

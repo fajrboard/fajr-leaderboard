@@ -1,0 +1,112 @@
+#!/bin/bash
+# Fajr Leaderboard — install or update the app on the kiosk PC (Ubuntu) from GitHub.
+#
+#   sudo fajr-update               install the latest release
+#   sudo fajr-update v0.9.1        install that release (also to go back to an older one)
+#   sudo fajr-update --check       only show the installed and the latest version
+#   sudo fajr-update --file X.tar.gz   install from a downloaded release file (no internet needed)
+#   sudo fajr-update --force       reinstall even if that version is already installed
+#   fajr-update --dry-run [...]    download and check a release, but install nothing (no sudo needed)
+#
+# First install: download this file onto the PC and run  sudo bash fajr-update
+# (see docs/install-kiosk.md). After that it is installed as /usr/local/sbin/fajr-update.
+#
+# Only published releases are installed, never unfinished work. The kiosk's data
+# (kids, points, PIN, settings) in /var/lib/fajr is never touched.
+set -euo pipefail
+
+# The GitHub repository releases come from. A fork can change it in /etc/fajr/fajr.conf (REPO=owner/name).
+REPO="fakahany/fajr-leaderboard"
+CONF=/etc/fajr/fajr.conf
+APP="${FAJR_APP:-/opt/fajr-leaderboard}"   # FAJR_APP: for testing only
+# shellcheck disable=SC1090
+[ -f "$CONF" ] && . "$CONF"
+
+die() { echo "Stopped: $*" >&2; exit 1; }
+
+TAG="" FILE="" CHECK=0 FORCE=0 DRY=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --check) CHECK=1 ;;
+    --force) FORCE=1 ;;
+    --dry-run) DRY=1 ;;
+    --file) [ $# -ge 2 ] || die "--file needs a file name"; FILE="$2"; shift ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    v[0-9]*) TAG="$1" ;;
+    [0-9]*) TAG="v$1" ;;
+    *) die "unknown option '$1' (try --help)" ;;
+  esac
+  shift
+done
+
+[ "$(id -u)" = 0 ] || [ "$CHECK" = 1 ] || [ "$DRY" = 1 ] || die "run it with sudo:  sudo fajr-update"
+for c in tar python3; do command -v "$c" >/dev/null || die "'$c' is missing (sudo apt install $c)"; done
+[ -n "$FILE" ] || command -v wget >/dev/null || die "'wget' is missing (sudo apt install wget)"
+
+# Read one field from JSON on stdin.
+json() { python3 -c 'import json,sys
+try: print(json.load(sys.stdin).get(sys.argv[1]) or "")
+except Exception: print("")' "$1"; }
+api() { wget -q -T 20 -O - --header='Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/$1"; }
+
+CURRENT=$(json version < "$APP/build.json" 2>/dev/null || true)
+[ -n "$CURRENT" ] || CURRENT=$(json version < "$APP/package.json" 2>/dev/null || true)
+[ -n "$CURRENT" ] || CURRENT="not installed"
+
+if [ -z "$FILE" ] && [ -z "$TAG" ]; then
+  TAG=$(api releases/latest | json tag_name) || true
+  [ -n "$TAG" ] || die "could not get the latest release of $REPO from GitHub. Check the internet connection, or that the repository has a published release."
+fi
+
+if [ "$CHECK" = 1 ]; then
+  echo "Installed: $CURRENT"
+  echo "Latest:    ${TAG#v}   (github.com/$REPO)"
+  exit 0
+fi
+
+WORK=$(mktemp -d /tmp/fajr-update.XXXXXX)
+trap 'rm -rf "$WORK"' EXIT
+
+if [ -n "$FILE" ]; then
+  [ -f "$FILE" ] || die "file not found: $FILE"
+  cp "$FILE" "$WORK/release.tar.gz"
+  SOURCE="file $(basename "$FILE")"
+else
+  echo "Downloading $TAG from github.com/$REPO ..."
+  wget -q -T 60 -O "$WORK/release.tar.gz" "https://github.com/$REPO/archive/refs/tags/$TAG.tar.gz" \
+    || die "could not download release $TAG. Check the name on github.com/$REPO/releases"
+  SOURCE="github.com/$REPO $TAG"
+fi
+
+# Check the download before touching anything: it must unpack, hold exactly one
+# folder with the app in it, and its version must match the release name.
+mkdir "$WORK/x"
+tar -xzf "$WORK/release.tar.gz" -C "$WORK/x" 2>/dev/null || die "the download is damaged (could not unpack it). Nothing was changed."
+TOP=$(find "$WORK/x" -mindepth 1 -maxdepth 1 -type d ! -name '._*')
+[ -n "$TOP" ] && [ "$(printf '%s\n' "$TOP" | wc -l | tr -d ' ')" = 1 ] || die "the file is not a Fajr Leaderboard release. Nothing was changed."
+for f in package.json src/server.js deploy/install.sh; do
+  [ -f "$TOP/$f" ] || die "the file is not a Fajr Leaderboard release ($f missing). Nothing was changed."
+done
+VERSION=$(json version < "$TOP/package.json")
+[ -n "$VERSION" ] || die "the release has no version number. Nothing was changed."
+if [ -n "$TAG" ] && [ "v$VERSION" != "$TAG" ]; then
+  die "release $TAG contains version $VERSION. Nothing was changed."
+fi
+
+if [ "$DRY" = 1 ]; then
+  echo "Check passed: this is Fajr Leaderboard $VERSION. Installed now: $CURRENT. Nothing was installed (--dry-run)."
+  exit 0
+fi
+
+if [ "$VERSION" = "$CURRENT" ] && [ "$FORCE" = 0 ]; then
+  echo "Already on version $VERSION. Nothing to do. (Use --force to reinstall it.)"
+  exit 0
+fi
+
+COMMIT=""
+if [ -n "$TAG" ] && [ -z "$FILE" ]; then COMMIT=$(api "commits/$TAG" | json sha | cut -c1-7) || true; fi
+printf '{"version":"%s","commit":"%s","installedAt":"%s","source":"%s"}\n' \
+  "$VERSION" "$COMMIT" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$SOURCE" > "$TOP/build.json"
+
+echo "Updating: $CURRENT -> $VERSION"
+bash "$TOP/deploy/install.sh"

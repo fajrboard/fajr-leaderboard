@@ -1,4 +1,4 @@
-// Fajr Stars admin pages.
+// Fajr Leaderboard admin pages.
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -65,7 +65,7 @@
   // ---------- version footer ----------
   fetch('/api/version').then((r) => r.json()).then((v) => {
     const when = v.installedAt ? new Date(v.installedAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-    $('version').textContent = ['Fajr Stars', `version ${v.version}`, v.commit, when && `installed ${when}`].filter(Boolean).join(' · ');
+    $('version').textContent = ['Fajr Leaderboard', `version ${v.version}`, v.commit, when && `installed ${when}`].filter(Boolean).join(' · ');
   }).catch(() => {});
 
   // ---------- tabs ----------

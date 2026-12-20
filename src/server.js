@@ -22,8 +22,8 @@ const PORT = Number(process.env.PORT) || 8080;
 const DB_PATH = process.env.FL_DB || (DEMO ? join(ROOT, 'data', 'demo', 'demo.db') : join(ROOT, 'data', 'fajr.db'));
 const DATA_DIR = dirname(DB_PATH);
 
-// Version: from package.json. build.json is written by deploy/update-from-mac.sh
-// (commit + install time); on a development Mac the commit comes from git instead.
+// Version: from package.json. build.json is written by deploy/fajr-update
+// (commit + install time); on a development computer the commit comes from git instead.
 function buildInfo() {
   const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   let b = {};

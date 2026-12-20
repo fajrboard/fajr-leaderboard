@@ -11,8 +11,8 @@
   let settings = { popupSeconds: 4, glowSeconds: 5, dim: false, rotation: 'none' };
 
   // ---------- scale (and rotate, if set) the 1080x1920 canvas to the screen ----------
-  // rotation 'none': Windows already shows the screen in portrait.
-  // 'cw' / 'ccw': the monitor is turned on its side but Windows still runs it in
+  // rotation 'none': the operating system already shows the screen in portrait.
+  // 'cw' / 'ccw': the monitor is turned on its side but the system still runs it in
   // landscape, so the page turns the picture 90° itself.
   function fit() {
     if (VIEW) {

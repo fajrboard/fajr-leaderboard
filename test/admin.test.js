@@ -41,7 +41,7 @@ test('saving prayers validates and logs on/off changes', () => {
 
 test('display settings: rotation, dimming, popup time', () => {
   const db = openDb(':memory:');
-  const base = { banner_title: 'Al-Falah Mosque', banner_subtitle: 'x', dim_enabled: true, dim_start: '22:00', dim_end: '05:00', popup_seconds: 5, rotation: 'cw' };
+  const base = { banner_title: 'Al-Noor Masjid', banner_subtitle: 'x', dim_enabled: true, dim_start: '22:00', dim_end: '05:00', popup_seconds: 5, rotation: 'cw' };
   assert.deepEqual(saveDisplay(db, base), { ok: true });
   assert.equal(getDisplay(db).rotation, 'cw');
   assert.equal(getDisplay(db).popup_seconds, 5);

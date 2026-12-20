@@ -1,16 +1,51 @@
 #!/bin/bash
 # Fajr Leaderboard — install or update on Ubuntu 24.04.
-# Run from the unpacked app folder, signed in as the kiosk user:   sudo bash deploy/install.sh
+# Normally run by fajr-update (see docs/install-kiosk.md). It can also be run by hand
+# from an unpacked release folder, signed in as the kiosk user:   sudo bash deploy/install.sh
 # Safe to run again: the data in /var/lib/fajr is never touched.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 APP=/opt/fajr-leaderboard
 DATA=/var/lib/fajr
-KU="${KIOSK_USER:-${SUDO_USER:?Run with sudo from the kiosk user account}}"
+CONF=/etc/fajr/fajr.conf
+NODE_MAJOR=24
+[ "$(id -u)" = 0 ] || { echo "Run with sudo"; exit 1; }
+
+# The kiosk user (the account that signs in automatically and shows the screen):
+# KIOSK_USER=name, else the one saved by an earlier install, else the account running sudo.
+SAVED_KU=$(sed -n 's/^KIOSK_USER=//p' "$CONF" 2>/dev/null | tr -d '"' | head -1)
+KU="${KIOSK_USER:-${SAVED_KU:-${SUDO_USER:-}}}"
+[ -n "$KU" ] && [ "$KU" != root ] || { echo "Run with sudo from the kiosk user's account, or set KIOSK_USER=<name>"; exit 1; }
+id "$KU" &>/dev/null || { echo "User '$KU' does not exist"; exit 1; }
 KH=$(getent passwd "$KU" | cut -d: -f6)
 KUID=$(id -u "$KU")
-command -v node >/dev/null || { echo "Node.js 24 is missing — see deploy/README.md"; exit 1; }
-[ "$(id -u)" = 0 ] || { echo "Run with sudo"; exit 1; }
+
+echo "== Settings file $CONF (kiosk user: $KU)"
+install -d -m 755 /etc/fajr
+touch "$CONF"
+sed -i '/^KIOSK_USER=/d' "$CONF"
+echo "KIOSK_USER=$KU" >> "$CONF"
+grep -q '^# ' "$CONF" || sed -i '1i # Fajr Leaderboard settings for fajr-update. REPO=owner/name changes where releases come from.' "$CONF"
+
+echo "== Node.js $NODE_MAJOR"
+have=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
+if [ "$have" -lt "$NODE_MAJOR" ]; then
+  case "$(uname -m)" in x86_64) arch=x64 ;; aarch64) arch=arm64 ;; *) echo "Unsupported processor: $(uname -m)"; exit 1 ;; esac
+  base="https://nodejs.org/dist/latest-v$NODE_MAJOR.x"
+  tmp=$(mktemp -d)
+  wget -q -T 30 -O "$tmp/SHASUMS256.txt" "$base/SHASUMS256.txt"
+  file=$(grep -o "node-v[0-9.]*-linux-$arch.tar.xz" "$tmp/SHASUMS256.txt" | head -1)
+  [ -n "$file" ] || { echo "Could not find Node.js $NODE_MAJOR for linux-$arch"; exit 1; }
+  echo "Downloading $file from nodejs.org ..."
+  wget -q -T 120 -O "$tmp/$file" "$base/$file"
+  (cd "$tmp" && grep " $file\$" SHASUMS256.txt | sha256sum -c --quiet -) || { echo "Node.js download failed its checksum. Nothing was changed."; rm -rf "$tmp"; exit 1; }
+  tar -xJf "$tmp/$file" -C /opt
+  ln -sfn "/opt/${file%.tar.xz}" /opt/node
+  ln -sfn /opt/node/bin/node /usr/local/bin/node
+  rm -rf "$tmp"
+fi
+echo "Node.js $(/usr/local/bin/node -v 2>/dev/null || node -v)"
+[ -x /usr/local/bin/node ] || ln -sfn "$(command -v node)" /usr/local/bin/node
 
 echo "== Service account and data folder"
 id fajr &>/dev/null || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin fajr
@@ -23,11 +58,14 @@ if [ "$SRC" != "$APP" ]; then
   rm -rf "$APP.old"; [ -d "$APP" ] && mv "$APP" "$APP.old"; mv "$APP.new" "$APP"; rm -rf "$APP.old"
 fi
 chown -R root:root "$APP"; chmod -R go-w "$APP"
-# Keep a history of what was installed when (written by deploy/update-from-mac.sh).
+# Keep a history of what was installed when (build.json is written by fajr-update).
 if [ -f "$APP/build.json" ]; then
   echo "$(date '+%Y-%m-%d %H:%M') $(tr -d '\n' < "$APP/build.json")" >> "$DATA/versions.log"
   chown fajr:fajr "$DATA/versions.log"
 fi
+
+echo "== Update command: sudo fajr-update"
+install -m 755 "$APP/deploy/fajr-update" /usr/local/sbin/fajr-update
 
 echo "== Server service"
 install -m 644 "$APP/deploy/fajr-leaderboard.service" /etc/systemd/system/
