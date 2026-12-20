@@ -203,7 +203,11 @@ test('sync link refuses everything before a key exists', () => {
 });
 
 test('QR images decode back to the ID (needs Python + OpenCV, skipped otherwise)', (t) => {
-  try { execFileSync('python3', ['-c', 'import cv2'], { stdio: 'ignore' }); } catch { t.skip('OpenCV not installed'); return; }
+  try { execFileSync('python3', ['-c', 'import cv2'], { stdio: 'ignore' }); } catch {
+    // CI sets FL_REQUIRE_OPENCV on Linux, so a missing OpenCV fails there instead of quietly skipping.
+    if (process.env.FL_REQUIRE_OPENCV) throw new Error('OpenCV is required here but python3 cannot import cv2');
+    t.skip('OpenCV not installed'); return;
+  }
   const ctx = makeEnv();
   const dir = mkdtempSync(join(tmpdir(), 'fl-qr-'));
   const ids = ['FL-0001', 'FL-0042', 'FL-9999', 'FL-12345'];
