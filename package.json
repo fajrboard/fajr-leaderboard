@@ -5,7 +5,7 @@
   "description": "A self-hosted kiosk leaderboard that encourages kids to pray in the masjid: QR cards, points, weekly boards and Fajr streaks.",
   "repository": {
     "type": "git",
-    "url": "https://github.com/fakahany/fajr-leaderboard.git"
+    "url": "https://github.com/fajrboard/fajr-leaderboard.git"
   },
   "keywords": [
     "masjid",

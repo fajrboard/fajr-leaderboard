@@ -1,6 +1,6 @@
 # Fajr Leaderboard
 
-[![Tests](https://github.com/fakahany/fajr-leaderboard/actions/workflows/test.yml/badge.svg)](https://github.com/fakahany/fajr-leaderboard/actions/workflows/test.yml)
+[![Tests](https://github.com/fajrboard/fajr-leaderboard/actions/workflows/test.yml/badge.svg)](https://github.com/fajrboard/fajr-leaderboard/actions/workflows/test.yml)
 
 A free, self-hosted leaderboard that encourages kids to pray in the masjid.
 

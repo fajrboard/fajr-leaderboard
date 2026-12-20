@@ -46,7 +46,7 @@ then fill in **Fajr Leaderboard → Settings** (the names used to be written in 
 - The update script quit without a word on a kiosk PC that had no version record yet
   (the first update after 0.9.0). It now carries on, and if any step fails it says so.
 
-Commits: [v0.9.0…v0.9.1](https://github.com/fakahany/fajr-leaderboard/compare/v0.9.0...v0.9.1)
+Commits: [v0.9.0…v0.9.1](https://github.com/fajrboard/fajr-leaderboard/compare/v0.9.0...v0.9.1)
 
 ## [0.9.0] – 2026-12-19
 
@@ -78,4 +78,4 @@ First tracked version: everything built so far, ready for testing at the masjid.
 - 2026-12-16: no update or crash pop-ups on the kiosk; Reset demo button.
 - 2026-12-19: landscape view-only board; full sync date on the Kids page; version shown on the admin page.
 
-Commits: [all up to v0.9.0](https://github.com/fakahany/fajr-leaderboard/commits/v0.9.0)
+Commits: [all up to v0.9.0](https://github.com/fajrboard/fajr-leaderboard/commits/v0.9.0)

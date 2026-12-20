@@ -16,7 +16,7 @@
 set -euo pipefail
 
 # The GitHub repository releases come from. A fork can change it in /etc/fajr/fajr.conf (REPO=owner/name).
-REPO="fakahany/fajr-leaderboard"
+REPO="fajrboard/fajr-leaderboard"
 CONF=/etc/fajr/fajr.conf
 APP="${FAJR_APP:-/opt/fajr-leaderboard}"   # FAJR_APP: for testing only
 # shellcheck disable=SC1090

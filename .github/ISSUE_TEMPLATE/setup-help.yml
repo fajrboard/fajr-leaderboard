@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please check [troubleshooting](https://github.com/fakahany/fajr-leaderboard/blob/master/docs/troubleshooting.md) first.
+        Please check [troubleshooting](https://github.com/fajrboard/fajr-leaderboard/blob/master/docs/troubleshooting.md) first.
         Leave out kids' names, sync keys, PINs and passwords.
   - type: dropdown
     id: step

@@ -29,7 +29,7 @@ Open **Terminal** on the kiosk PC (press the ⊞/Super key, type `terminal`, pre
 these two commands:
 
 ```bash
-wget https://raw.githubusercontent.com/fakahany/fajr-leaderboard/master/deploy/fajr-update
+wget https://raw.githubusercontent.com/fajrboard/fajr-leaderboard/master/deploy/fajr-update
 sudo bash fajr-update
 ```
 
