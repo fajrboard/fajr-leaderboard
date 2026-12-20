@@ -1,6 +1,6 @@
 {
   "name": "fajr-leaderboard",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "description": "Kids' masjid prayer-attendance leaderboard (local kiosk).",
   "type": "module",

@@ -3,6 +3,7 @@
 #   bash deploy/update-from-mac.sh [ssh-host]      (default host: fajr-wyse, see ~/.ssh/config)
 # Asks for the PC's password (for sudo) unless passwordless sudo is on.
 set -euo pipefail
+trap 'echo "Update stopped at line $LINENO of deploy/update-from-mac.sh. Nothing was installed unless it says Done." >&2' ERR
 HOST="${1:-fajr-wyse}"
 cd "$(dirname "$0")/.."
 
@@ -16,7 +17,7 @@ fi
 VERSION=$(node -p "require('./package.json').version")
 COMMIT=$(git rev-parse --short HEAD)
 if git tag --points-at HEAD | grep -qx "v$VERSION"; then RELEASE="release v$VERSION"; else RELEASE="not a tagged release"; fi
-OLD=$(ssh "$HOST" 'cat /opt/fajr-leaderboard/build.json 2>/dev/null' | node -e '
+OLD=$(ssh "$HOST" 'cat /opt/fajr-leaderboard/build.json 2>/dev/null || true' | node -e '
   let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
     try { const b = JSON.parse(s); console.log(`${b.version} (${b.commit})`); } catch { console.log("unknown version"); }
   });')

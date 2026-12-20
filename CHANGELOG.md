@@ -26,6 +26,14 @@ history of every update in `/var/lib/fajr/versions.log`.
 
 Nothing yet.
 
+## [0.9.1] – 2026-12-19
+
+### Fixed
+- The update script quit without a word on a kiosk PC that had no version record yet
+  (the first update after 0.9.0). It now carries on, and if any step fails it says so.
+
+Commits: [v0.9.0…v0.9.1](https://github.com/fakahany/fajr-leaderboard/compare/v0.9.0...v0.9.1)
+
 ## [0.9.0] – 2026-12-19
 
 First tracked version: everything built so far, ready for testing at the masjid.
