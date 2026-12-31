@@ -49,8 +49,9 @@ try: print(json.load(sys.stdin).get(sys.argv[1]) or "")
 except Exception: print("")' "$1"; }
 api() { wget -q -T 20 -O - --header='Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/$1"; }
 
-CURRENT=$(json version < "$APP/build.json" 2>/dev/null || true)
-[ -n "$CURRENT" ] || CURRENT=$(json version < "$APP/package.json" 2>/dev/null || true)
+CURRENT=""
+[ -f "$APP/build.json" ] && CURRENT=$(json version < "$APP/build.json")
+[ -n "$CURRENT" ] || { [ -f "$APP/package.json" ] && CURRENT=$(json version < "$APP/package.json"); } || true
 [ -n "$CURRENT" ] || CURRENT="not installed"
 
 if [ -z "$FILE" ] && [ -z "$TAG" ]; then

@@ -17,6 +17,11 @@ How to install one on a kiosk PC: see [docs/updating.md](docs/updating.md).
 
 ## [Unreleased]
 
+## [0.10.0] – 2026-12-30
+
+First public release, at [github.com/fajrboard/fajr-leaderboard](https://github.com/fajrboard/fajr-leaderboard),
+under the MIT license.
+
 ### Added
 - **Updates from GitHub:** `sudo fajr-update` on the kiosk PC installs the latest release by itself,
   from any computer or none (`--check`, a version number to go back, `--file` for offline installs).
@@ -26,7 +31,9 @@ How to install one on a kiosk PC: see [docs/updating.md](docs/updating.md).
 - **Forgotten PIN:** `scripts/reset-pin.js` removes the PIN without touching any data.
 - **Documentation** for any masjid: README, hardware, registration, installing, admin guide,
   updating, remote access, scoring, privacy, troubleshooting and development guides.
-- Automatic tests on Windows, macOS and Linux for every change.
+- Automatic tests on Windows, macOS and Linux for every change, including a check that the
+  emailed QR codes scan back to the right ID.
+- MIT license, contributing guide, security policy and issue templates.
 
 ### Changed
 - The project is called **Fajr Leaderboard** everywhere (menu, admin pages, emails' attachment name).
@@ -39,6 +46,11 @@ How to install one on a kiosk PC: see [docs/updating.md](docs/updating.md).
 
 **Google script changed:** paste the new `google/Code.gs` and `google/Qr.gs`, deploy a new version,
 then fill in **Fajr Leaderboard → Settings** (the names used to be written in the code).
+
+**Kiosk PCs on 0.9.x:** move to the self-updater once, as described in
+[docs/updating.md](docs/updating.md). After that, `sudo fajr-update` is all it takes.
+
+Commits: [v0.9.1…v0.10.0](https://github.com/fajrboard/fajr-leaderboard/compare/v0.9.1...v0.10.0)
 
 ## [0.9.1] – 2026-12-19
 

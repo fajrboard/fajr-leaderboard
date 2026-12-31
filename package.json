@@ -1,6 +1,6 @@
 {
   "name": "fajr-leaderboard",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "private": true,
   "description": "A self-hosted kiosk leaderboard that encourages kids to pray in the masjid: QR cards, points, weekly boards and Fajr streaks.",
   "repository": {

@@ -34,6 +34,18 @@ version matches the release name. If anything is wrong it stops with "Nothing wa
 The admin page footer shows the installed version, and the PC keeps a dated list of every update in
 `/var/lib/fajr/versions.log`.
 
+## Kiosk PCs installed before 0.10.0
+
+Older installs don't have `fajr-update` yet. Get it once, the same way as a
+[first install](install-kiosk.md#2-install-fajr-leaderboard), signed in as the kiosk's own account:
+
+```bash
+wget https://raw.githubusercontent.com/fajrboard/fajr-leaderboard/master/deploy/fajr-update
+sudo bash fajr-update
+```
+
+Data, PIN and settings stay as they are. From then on, `sudo fajr-update` is enough.
+
 ## Also update the Google script?
 
 Only when the changelog says the release changes `google/Code.gs` or `google/Qr.gs`. Then paste the
